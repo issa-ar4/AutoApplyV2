@@ -1,0 +1,96 @@
+# AutoApplyV2
+
+A free, open-source app you run on your own computer with your own API keys. It finds jobs that fit your master resume, ranks them by relevance, tailors the resume to each one and applies once you've reviewed it. Nothing is submitted or sent without your click. There's no server, no account and no telemetry: everything stays in a local folder.
+
+> **Status: early build.** The project scaffold is in place (workspaces, config loading, tests and CI). The app doesn't find, tailor or apply to anything yet. See the progress checklist below.
+
+## What works today
+
+- npm workspaces for `core`, `server` and `web`, in strict TypeScript.
+- Config loading: reads `.env` and the environment, requires only `ANTHROPIC_API_KEY`, and reports problems without ever printing a key.
+- A placeholder web page (`npm run dev`) that the browser tests load.
+- Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
+
+## Requirements
+
+- Node 24 or newer
+- An Anthropic API key (not needed to run the tests)
+
+## Getting started
+
+```sh
+git clone https://github.com/issa-ar4/AutoApplyV2.git
+cd AutoApplyV2
+npm install
+npm run setup        # installs Playwright's Chromium and creates data/
+cp .env.example .env # then add your ANTHROPIC_API_KEY
+npm run dev          # placeholder UI at http://localhost:5173
+```
+
+`npm start`, which will run the whole app at http://localhost:4317, arrives with the server in step 10.
+
+## Configuration
+
+Settings come from `.env` (gitignored) and environment variables; real environment variables win. `.env.example` lists every key with an empty value, and an empty value counts as not set.
+
+| Key                                                             | Needed?  | What it does                                                    |
+| --------------------------------------------------------------- | -------- | --------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`                                             | Required | Your Anthropic API key                                          |
+| `PORT`                                                          | Optional | Port for the local app (default 4317)                           |
+| `DATA_DIR`                                                      | Optional | Folder for the database, uploads, PDFs and screenshots (`data`) |
+| `APOLLO_API_KEY`                                                | Optional | Recruiter and hiring-manager lookups                            |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional | Sends emails you approve from your own address                  |
+
+## Tests
+
+```sh
+npm run lint       # ESLint + Prettier check
+npm run typecheck  # tsc, every workspace
+npm test           # unit and integration tests (Vitest)
+npm run test:e2e   # browser tests (Playwright, needs `npm run setup` first)
+```
+
+Tests never call a paid API, a job site or any other outside service. Everything outside the app goes through an interface with a fake, and fixtures in `tests/fixtures` use invented people and companies.
+
+## Repo layout
+
+```
+packages/core     logic with no I/O: schemas, config, estimator, scoring, tailoring checks
+packages/server   API, runner, database, API clients, job-board readers, form adapters
+packages/web      React UI
+e2e/              Playwright browser tests
+tests/            repo-wide tests and fixtures
+docs/spec.md      what to build
+docs/design.md    why it's built this way, and open questions
+```
+
+## Progress
+
+- [x] 1. Scaffold: workspaces, TypeScript, lint, tests, CI, config loader, docs
+- [ ] 2. Database: SQLite and Drizzle schema, migrations, repository functions
+- [ ] 3. Model gateway: model registry, structured output, usage ledger, retries, fake client
+- [ ] 4. Estimator and budget cap
+- [ ] 5. Master resume upload and extraction
+- [ ] 6. Reading postings: Greenhouse, Lever, Ashby, generic pages, pasted text
+- [ ] 7. Ranking: hard filters, keyword prefilter, rubric, relevance %
+- [ ] 8. Tailoring and the fabrication check
+- [ ] 9. Rendering: ATS template, PDF, DOCX, one-page fit
+- [ ] 10. Server and runner
+- [ ] 11. UI part 1: setup wizard, estimate dialog, settings
+- [ ] 12. UI part 2: review cards and tracker
+- [ ] 13. Pipeline 2: my job list
+- [ ] 14. Pipeline 3: target companies
+- [ ] 15. Pipeline 1: find jobs for me
+- [ ] 16. Apply, part 1: Greenhouse and Lever adapters
+- [ ] 17. Apply, part 2: Ashby adapter and assisted mode
+- [ ] 18. Apollo, part 1: finding the recruiter and hiring manager
+- [ ] 19. Apollo, part 2: email drafts, sending, prompt-injection suite
+- [ ] 20. Release: quickstart, costs, safety notes, v0.1.0
+
+## Your responsibility
+
+You review everything before it goes out and you follow each site's terms. The app never applies or emails without your click, never automates LinkedIn, Indeed or Glassdoor, and never solves or bypasses a human check.
+
+## License
+
+[MIT](LICENSE)
