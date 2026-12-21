@@ -12,7 +12,7 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 
 **Lint means ESLint and Prettier together.** `npm run lint` runs ESLint (typescript-eslint's strict rules, React hooks rules for the web package) and then `prettier --check`, so CI fails on unformatted code. `npm run format` fixes formatting.
 
-**Versions.** Installed on Dec 19, 2026: TypeScript 6.0, Vitest 5.1, ESLint 10, Vite 8, React 19.3, Zod 4.6, Playwright 1.66. `package-lock.json` pins the exact tree and CI installs with `npm ci`.
+**Versions.** Installed on Dec 19, 2026: TypeScript 6.0, Vitest 5.1, ESLint 10, Vite 8, React 19.3, Zod 4.6, Playwright 1.66. Added on Dec 21: better-sqlite3 13.2, Drizzle ORM 0.45, drizzle-kit 0.31. `package-lock.json` pins the exact tree and CI installs with `npm ci`.
 
 ## Configuration (step 1)
 
@@ -37,6 +37,24 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 **`npm run setup`** installs Playwright's Chromium and creates `data/` with `uploads/`, `renders/` and `screenshots/`. `data/` is gitignored.
 
 **Tailwind comes with the UI.** The spec's stack includes Tailwind, but step 1 has only a placeholder page, so Tailwind is added in step 11 with the setup wizard rather than configured now and left unused.
+
+## Database (step 2)
+
+**SQLite in one file, through better-sqlite3 and Drizzle.** Everything lives in `DATA_DIR/autoapply.sqlite`. better-sqlite3 is synchronous, which keeps repository code simple and is fast enough for one user. Drizzle gives typed queries without hiding the SQL. File databases use write-ahead logging so the API can read while the runner writes, and foreign keys are switched on for every connection.
+
+**Migrations are generated, checked in and run on open.** The schema is `packages/server/src/db/schema.ts`. After changing it, `npm run db:generate -w @autoapply/server` writes a SQL migration to `packages/server/drizzle/`. `openDatabase` applies any pending migrations every time it opens a database, so users never run a migration command. A test compares every table and column in the migrated database with the Drizzle schema, so a schema change without a migration fails CI.
+
+**Eleven tables.** `profile` (one row: contact details, standard answers and job preferences), `settings` (key–value), `resumes` (master, tailored and user-uploaded), `jobs`, `runs` and `run_steps`, `applications` (one per job, the review card and tracker row), `contacts`, `emails`, `estimates` and `ledger`.
+
+**Conventions.** IDs are random UUIDs, so rows can be created before they are saved and nothing leaks a count. Times are stored as integer milliseconds. Money is stored as integer micro-dollars (1 USD = 1,000,000) so adding thousands of small call costs never drifts. Allowed values for each status column are enforced by CHECK constraints as well as TypeScript types.
+
+**JSON columns for shapes that come later.** The structured resume, the extracted posting, rubric scores, change logs, gaps and form answers are stored as JSON. Their Zod schemas arrive with the steps that produce them (5 to 8), and the repositories will validate at those edges. Keeping them as JSON means those steps won't need a migration for every field they add.
+
+**Rules that belong to the data live in the repositories.** Duplicate jobs are merged by canonical link or by company, title and location (`upsertJob`). There is one application per job and at most one recruiter and one hiring manager per application (unique indexes). `alreadyApplied` checks the same link or the same company and title. `checkConfirmedEstimate` is the server-side gate: the estimate must exist, be confirmed within 30 minutes and match the input hash. `sentInLastDay` and `emailedRecently` back the 25-a-day and 30-day email limits. Repository functions that depend on the time take a `now` argument so tests don't depend on the clock.
+
+**Resumable runs.** A run is a row plus ordered steps. `nextStep` finds the first step that isn't done or skipped, `startStep` counts attempts, and `resetInterruptedSteps` puts steps a crash left `running` back to `pending`. The integration test closes the database mid-step, reopens it and finishes the run from where it stopped.
+
+**Ledger rows outlive their run.** Deleting a run sets the ledger's `run_id` to null instead of deleting the spend, so calibration history and the cost record survive. "Delete all my data" (`deleteAllData`) empties every table in one transaction.
 
 ## Open questions
 

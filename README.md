@@ -2,12 +2,13 @@
 
 A free, open-source app you run on your own computer with your own API keys. It finds jobs that fit your master resume, ranks them by relevance, tailors the resume to each one and applies once you've reviewed it. Nothing is submitted or sent without your click. There's no server, no account and no telemetry: everything stays in a local folder.
 
-> **Status: early build.** The project scaffold is in place (workspaces, config loading, tests and CI). The app doesn't find, tailor or apply to anything yet. See the progress checklist below.
+> **Status: early build.** The scaffold and the local database are in place. The app doesn't find, tailor or apply to anything yet. See the progress checklist below.
 
 ## What works today
 
 - npm workspaces for `core`, `server` and `web`, in strict TypeScript.
 - Config loading: reads `.env` and the environment, requires only `ANTHROPIC_API_KEY`, and reports problems without ever printing a key.
+- A local SQLite database (`data/autoapply.sqlite`) with migrations that run automatically, and tested functions for the profile, settings, resumes, jobs, runs and their steps, applications, contacts, emails, cost estimates and the spending ledger.
 - A placeholder web page (`npm run dev`) that the browser tests load.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
@@ -56,7 +57,7 @@ Tests never call a paid API, a job site or any other outside service. Everything
 
 ```
 packages/core     logic with no I/O: schemas, config, estimator, scoring, tailoring checks
-packages/server   API, runner, database, API clients, job-board readers, form adapters
+packages/server   API, runner, database (src/db, migrations in drizzle/), API clients, job-board readers, form adapters
 packages/web      React UI
 e2e/              Playwright browser tests
 tests/            repo-wide tests and fixtures
@@ -67,7 +68,7 @@ docs/design.md    why it's built this way, and open questions
 ## Progress
 
 - [x] 1. Scaffold: workspaces, TypeScript, lint, tests, CI, config loader, docs
-- [ ] 2. Database: SQLite and Drizzle schema, migrations, repository functions
+- [x] 2. Database: SQLite and Drizzle schema, migrations, repository functions
 - [ ] 3. Model gateway: model registry, structured output, usage ledger, retries, fake client
 - [ ] 4. Estimator and budget cap
 - [ ] 5. Master resume upload and extraction
