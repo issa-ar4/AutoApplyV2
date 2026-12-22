@@ -4,7 +4,10 @@
   "role": "assistant",
   "model": "claude-sonnet-5-5",
   "content": [
-    { "type": "text", "text": "[{\"company\":\"Northwind Robotics\",\"title\":\"Data Analyst\",\"url\":\"https://jobs.lever.co/northwind-robotics-example/1\",\"fit\":\"SQL and dashboards\"}]" }
+    {
+      "type": "text",
+      "text": "[{\"company\":\"Northwind Robotics\",\"title\":\"Data Analyst\",\"url\":\"https://jobs.lever.co/northwind-robotics-example/1\",\"fit\":\"SQL and dashboards\"}]"
+    }
   ],
   "stop_reason": "end_turn",
   "stop_sequence": null,
