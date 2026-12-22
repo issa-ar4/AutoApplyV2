@@ -1,0 +1,21 @@
+{
+  "id": "msg_fixture_rank_001",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"mustHave\":{\"score\":85,\"evidence\":\"SQL and Python in two analyst roles\"},\"seniority\":{\"score\":70,\"evidence\":\"2 years against 3 asked\"}}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1200,
+    "output_tokens": 180,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 3400,
+    "server_tool_use": null
+  }
+}
