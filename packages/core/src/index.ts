@@ -9,3 +9,6 @@ export {
   smtpConfigured,
   type Env,
 } from './config/env.ts';
+export * from './config/prices.ts';
+export * from './config/models.ts';
+export * from './cost.ts';
