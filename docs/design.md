@@ -12,7 +12,7 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 
 **Lint means ESLint and Prettier together.** `npm run lint` runs ESLint (typescript-eslint's strict rules, React hooks rules for the web package) and then `prettier --check`, so CI fails on unformatted code. `npm run format` fixes formatting.
 
-**Versions.** Installed on Dec 19, 2026: TypeScript 6.0, Vitest 5.1, ESLint 10, Vite 8, React 19.3, Zod 4.6, Playwright 1.66. Added on Dec 21: better-sqlite3 13.2, Drizzle ORM 0.45, drizzle-kit 0.31. `package-lock.json` pins the exact tree and CI installs with `npm ci`.
+**Versions.** Installed on Dec 19, 2026: TypeScript 6.0, Vitest 5.1, ESLint 10, Vite 8, React 19.3, Zod 4.6, Playwright 1.66. Added on Dec 21: better-sqlite3 13.2, Drizzle ORM 0.45, drizzle-kit 0.31. Added on Dec 22: the Anthropic TypeScript SDK 1.24. `package-lock.json` pins the exact tree and CI installs with `npm ci`.
 
 ## Configuration (step 1)
 
@@ -56,8 +56,28 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 
 **Ledger rows outlive their run.** Deleting a run sets the ledger's `run_id` to null instead of deleting the spend, so calibration history and the cost record survive. "Delete all my data" (`deleteAllData`) empties every table in one transaction.
 
+## Model gateway (step 3)
+
+**Every model call goes through one gateway.** `LlmGateway` in `packages/server/src/llm/gateway.ts` takes a step name (`rank`, `tailor` and so on), picks the model for that step, checks the budget, sends the request, retries when the API is busy, records usage in the ledger and validates the reply. Pipeline code never talks to the SDK directly, so these rules can't be skipped.
+
+**Prices live in one file.** `packages/core/src/config/prices.ts` holds the spec's price table with the date it was checked (Dec 19, 2026) and the pricing page link. A price in USD per million tokens is the same number as micro-dollars per token, so `costMicros` is just tokens × price, rounded to a whole micro-dollar per call. Haiku's higher price for prompts over 100K tokens is chosen by the whole prompt size (uncached input plus cache reads and writes). Batch calls halve input and output prices; cache reads and writes keep their normal price because the spec only names input and output. Each web search adds $10 per 1,000.
+
+**Models per step.** `packages/core/src/config/models.ts` lists the steps and their defaults: Haiku 5.5 reads and scores (resume and posting extraction, ranking), Sonnet 5.5 searches and writes (search, company lookup, tailoring, form answers, outreach email). The gateway reads the user's overrides on every call, so a change in settings applies to the next call. The ledger bills at the model the API says answered.
+
+**Structured output, checked twice.** For JSON replies the gateway sends the Zod schema as JSON Schema through the API's structured outputs (`output_config.format`), and then validates the reply with Zod anyway. Zod drops fields the schema doesn't know. If a model doesn't support structured outputs, the schema goes into the instructions instead. A reply that fails validation (bad JSON, wrong shape, cut off by `max_tokens`, or `schema_enforcement_failed`) gets exactly one repair request that shows the model what was wrong; a second failure throws `StructuredOutputError`. A refusal is never repaired or retried: it throws `RefusalError` so the user decides.
+
+**Retries the gateway owns.** The SDK's own retries are off (`maxRetries: 0`) so every attempt is visible. The gateway retries 429 and 529 responses and dropped connections, up to 5 attempts in total. It waits the time in `retry-after` when the API sends one, otherwise an exponential backoff from 1 second with jitter, capped at 60 seconds. Other errors, such as a 400 or a bad key, fail at once. Error messages never include the key or the request.
+
+**Budget cap before every request.** A caller can pass a cap and the high estimate for the next call. Before each request, including the repair request, the gateway adds the run's spending so far (from the ledger) to that high estimate and throws `BudgetCapError` if the sum would pass the cap. The runner (step 10) turns that into "paused, ask the user". Step 4 supplies the numbers.
+
+**Prompt caching.** The system block (instructions plus anything shared, like the master resume) is marked for the 5-minute cache by default, so repeated calls in a run read it at the cache price.
+
+**Tests never reach the API.** `FakeLlmClient` scripts replies and errors and records every request; the gateway tests use it. The real client is tested through a fake `fetch` that serves hand-written responses in the API's shape from `tests/fixtures/anthropic/` (invented people and companies, not captured from live calls). The integration test runs the gateway with the real client over those responses: a 529, a retry, a validated reply and the right ledger row.
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
 - **Node version on the build machine.** The spec asks for Node 24+, and `engines` and CI say so. The build machine has Node 22.24, which also strips types and runs every check; npm prints an engine warning there. Nothing uses a Node 24-only API yet.
 - **Dates stay out of the README checklist.** The checklist lists the 20 steps without their target dates; `docs/spec.md` keeps the build plan as written.
+- **Newer models exist.** The spec names Haiku 5.5, Sonnet 5.5 and Opus 5.5, and that's what the app uses. Anthropic also lists Sonnet 5.6 and Opus 5.6 at the same prices. Switching a step's default is a one-line change in `models.ts` plus a price row; left as the spec says until Issa decides.
+- **Refusal fallbacks are off.** The API can rerun a refused request on a fallback model, but that model would bill at prices the app doesn't list, and the user wouldn't have seen it in the estimate. For now a refusal stops the step with a clear error. Turning fallbacks on later means adding the fallback model's prices.

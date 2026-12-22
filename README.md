@@ -2,13 +2,14 @@
 
 A free, open-source app you run on your own computer with your own API keys. It finds jobs that fit your master resume, ranks them by relevance, tailors the resume to each one and applies once you've reviewed it. Nothing is submitted or sent without your click. There's no server, no account and no telemetry: everything stays in a local folder.
 
-> **Status: early build.** The scaffold and the local database are in place. The app doesn't find, tailor or apply to anything yet. See the progress checklist below.
+> **Status: early build.** The scaffold, the local database and the model gateway are in place. The app doesn't find, tailor or apply to anything yet. See the progress checklist below.
 
 ## What works today
 
 - npm workspaces for `core`, `server` and `web`, in strict TypeScript.
 - Config loading: reads `.env` and the environment, requires only `ANTHROPIC_API_KEY`, and reports problems without ever printing a key.
 - A local SQLite database (`data/autoapply.sqlite`) with migrations that run automatically, and tested functions for the profile, settings, resumes, jobs, runs and their steps, applications, contacts, emails, cost estimates and the spending ledger.
+- A model gateway that every Claude call goes through: per-step model choice, the price table (checked Dec 19, 2026), structured output validated with Zod and repaired once, retries on 429 and 529, usage and cost written to the ledger, and a stop before any call that would pass a run's spending cap. Tests use a fake client and recorded responses, never the real API.
 - A placeholder web page (`npm run dev`) that the browser tests load.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
@@ -69,7 +70,7 @@ docs/design.md    why it's built this way, and open questions
 
 - [x] 1. Scaffold: workspaces, TypeScript, lint, tests, CI, config loader, docs
 - [x] 2. Database: SQLite and Drizzle schema, migrations, repository functions
-- [ ] 3. Model gateway: model registry, structured output, usage ledger, retries, fake client
+- [x] 3. Model gateway: model registry, structured output, usage ledger, retries, fake client
 - [ ] 4. Estimator and budget cap
 - [ ] 5. Master resume upload and extraction
 - [ ] 6. Reading postings: Greenhouse, Lever, Ashby, generic pages, pasted text
