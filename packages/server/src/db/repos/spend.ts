@@ -100,6 +100,25 @@ export function runTotals(db: Db, runId: string): UsageTotals {
   );
 }
 
+/** Calls and cost per step for one run, for the actual-versus-estimate view. */
+export function runCostByStep(
+  db: Db,
+  runId: string,
+): { step: string; calls: number; costMicros: number; apolloCredits: number }[] {
+  return db
+    .select({
+      step: ledger.step,
+      calls: sql<number>`count(*)`,
+      costMicros: sql<number>`coalesce(sum(${ledger.costMicros}), 0)`,
+      apolloCredits: sql<number>`coalesce(sum(${ledger.apolloCredits}), 0)`,
+    })
+    .from(ledger)
+    .where(eq(ledger.runId, runId))
+    .groupBy(ledger.step)
+    .orderBy(asc(ledger.step))
+    .all();
+}
+
 /** Output-token counts of past calls for one step and model, oldest first, for calibration. */
 export function outputTokenHistory(db: Db, step: string, model: string, limit = 200): number[] {
   return db

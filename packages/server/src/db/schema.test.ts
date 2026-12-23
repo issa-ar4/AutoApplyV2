@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => h.close());
 
 describe('migrations', () => {
-  it('create all eleven tables', () => {
+  it('create all twelve tables', () => {
     const names = h.sqlite
       .prepare(
         "select name from sqlite_master where type = 'table' and name not like '\\_\\_%' escape '\\' and name not like 'sqlite_%'",
@@ -37,12 +37,13 @@ describe('migrations', () => {
         'run_steps',
         'runs',
         'settings',
+        'token_counts',
       ].sort(),
     );
   });
 
   it('match the Drizzle schema column for column', () => {
-    expect(tables.length).toBe(11);
+    expect(tables.length).toBe(12);
     for (const table of tables) {
       const config = getTableConfig(table);
       const migrated = (

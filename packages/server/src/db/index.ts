@@ -29,6 +29,7 @@ export function deleteAllData(db: Db): void {
       schema.jobs,
       schema.profile,
       schema.settings,
+      schema.tokenCounts,
     ]) {
       tx.delete(table).run();
     }

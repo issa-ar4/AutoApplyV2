@@ -308,6 +308,15 @@ export const ledger = sqliteTable(
   (t) => [index('ledger_run_idx').on(t.runId), index('ledger_step_idx').on(t.step, t.model)],
 );
 
+/** Token counts from the API's counting endpoint, cached by content hash. */
+export const tokenCounts = sqliteTable('token_counts', {
+  /** sha256 of the model and the counted text. */
+  hash: text('hash').primaryKey(),
+  model: text('model').notNull(),
+  tokens: integer('tokens').notNull(),
+  createdAt: createdAt(),
+});
+
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   value: json<Json>('value').notNull(),
