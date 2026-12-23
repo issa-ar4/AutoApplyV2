@@ -44,7 +44,7 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 
 **Migrations are generated, checked in and run on open.** The schema is `packages/server/src/db/schema.ts`. After changing it, `npm run db:generate -w @autoapply/server` writes a SQL migration to `packages/server/drizzle/`. `openDatabase` applies any pending migrations every time it opens a database, so users never run a migration command. A test compares every table and column in the migrated database with the Drizzle schema, so a schema change without a migration fails CI.
 
-**Eleven tables.** `profile` (one row: contact details, standard answers and job preferences), `settings` (key–value), `resumes` (master, tailored and user-uploaded), `jobs`, `runs` and `run_steps`, `applications` (one per job, the review card and tracker row), `contacts`, `emails`, `estimates` and `ledger`.
+**Eleven tables** (twelve since step 4 added `token_counts`). `profile` (one row: contact details, standard answers and job preferences), `settings` (key–value), `resumes` (master, tailored and user-uploaded), `jobs`, `runs` and `run_steps`, `applications` (one per job, the review card and tracker row), `contacts`, `emails`, `estimates` and `ledger`.
 
 **Conventions.** IDs are random UUIDs, so rows can be created before they are saved and nothing leaks a count. Times are stored as integer milliseconds. Money is stored as integer micro-dollars (1 USD = 1,000,000) so adding thousands of small call costs never drifts. Allowed values for each status column are enforced by CHECK constraints as well as TypeScript types.
 
@@ -74,6 +74,28 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 
 **Tests never reach the API.** `FakeLlmClient` scripts replies and errors and records every request; the gateway tests use it. The real client is tested through a fake `fetch` that serves hand-written responses in the API's shape from `tests/fixtures/anthropic/` (invented people and companies, not captured from live calls). The integration test runs the gateway with the real client over those responses: a 529, a retry, a validated reply and the right ledger row.
 
+## Estimator and budget cap (step 4)
+
+**Nothing that spends money runs without an estimate the user confirmed.** The flow is: build an estimate, show it, the user presses Run, and only then does the work start. The server enforces this on its own: every spending endpoint calls `EstimateService.requireConfirmed(id, request)`, which refuses unless the estimate exists, was confirmed in the last 30 minutes, and was built for exactly this request. The UI can't skip the estimate by accident.
+
+**What "exactly this request" means.** The input hash covers the action and its numbers, the links and company names, hashes of the resume and posting texts, whether Apollo or batch tailoring is on, and the user's model choices. Change any of them, including switching a step to another model in settings, and the old confirmation no longer counts.
+
+**Plans, then prices.** `planFor` in `packages/core/src/estimate/plans.ts` turns an action (a pipeline or a single tool) into the steps it will run, with call counts and the assumptions behind them in plain words. `buildEstimate` turns the plan into one row per step: model, calls, input and output tokens, web searches, Apollo credits, and a low–high cost. Both are pure functions with hand-checked tests.
+
+**Where the token numbers come from.** Text the app already has (the resume, pasted or fetched postings, prompt files once they exist) is counted with the API's free token-counting endpoint and cached in the `token_counts` table by a hash of model and text, so the same text is never counted twice. There is no characters-per-token rule anywhere in the app. Text it doesn't have yet (postings not fetched, search results, a resume before upload) uses the averages in `packages/core/src/config/estimates.ts`, and the high end allows 1.5× that. The resume is counted once with the tailoring model and used for every step, on the assumption that the 5.5 models share a tokenizer.
+
+**Output tokens calibrate from history.** Each step starts with a default reply length; the low end uses it and the high end 1.5× it. Once the user has 10 finished calls of a step on a model, the median of their own history becomes the low end and the 90th percentile the high end. The assumptions list says which steps are still on starting guesses.
+
+**Caching and batch in the math.** For each step the shared prefix (instructions plus resume) is a cache write on the first call and a cache read on the rest, as the spec says. Each call is priced on its own, so Haiku's long-prompt price applies to the calls that need it. With 10 or more jobs and batch tailoring chosen, the tailoring row is priced at the Batch API's half input and output price, with a note that results can take up to 24 hours.
+
+**Apollo shows credits, not dollars.** The Apollo row lists credits only: at least one revealed email per job at the low end, two at the high end.
+
+**Second currency.** If the user sets one in settings (a code and their own rate per USD), totals also show in it, rounded to cents. USD stays first because that's what the API bills.
+
+**The run cap.** By default a run may spend up to 125% of the estimate's high end; settings can change the percentage or set a fixed dollar cap. `guardFor(estimateId, step)` hands the gateway the cap and that step's high cost per call, and the gateway (step 3) stops before any request that would pass it. `costReport` puts what a run actually spent, per step and in total, next to the estimate.
+
+**Settings are validated.** The budget, currency and model settings are read through Zod schemas; a value that doesn't parse is ignored in favour of the default rather than trusted.
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
@@ -81,3 +103,4 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Dates stay out of the README checklist.** The checklist lists the 20 steps without their target dates; `docs/spec.md` keeps the build plan as written.
 - **Newer models exist.** The spec names Haiku 5.5, Sonnet 5.5 and Opus 5.5, and that's what the app uses. Anthropic also lists Sonnet 5.6 and Opus 5.6 at the same prices. Switching a step's default is a one-line change in `models.ts` plus a price row; left as the spec says until Issa decides.
 - **Refusal fallbacks are off.** The API can rerun a refused request on a fallback model, but that model would bill at prices the app doesn't list, and the user wouldn't have seen it in the estimate. For now a refusal stops the step with a clear error. Turning fallbacks on later means adding the fallback model's prices.
+- **Starting guesses for the estimator.** The defaults in `config/estimates.ts` (posting length, reply lengths, searches per posting found, roles per company) are guesses until real runs replace them. "About 3 searches per posting found" comes from the spec's own example. They'll be revisited once the pipelines exist and can be measured on fixtures.
