@@ -304,5 +304,39 @@ export function toApiSchema(schema: z.ZodType): Record<string, unknown> {
     unknown
   >;
   delete json.$schema;
-  return json;
+  return stripConstraints(json) as Record<string, unknown>;
+}
+
+/**
+ * Keywords that structured outputs may reject. They come out of the schema sent
+ * to the API; Zod still enforces them on the reply, and the repair retry covers a miss.
+ */
+const UNSUPPORTED_KEYWORDS = new Set([
+  'minLength',
+  'maxLength',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minItems',
+  'maxItems',
+  'default',
+]);
+
+function stripConstraints(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(stripConstraints);
+  if (node === null || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (UNSUPPORTED_KEYWORDS.has(key)) continue;
+    // Under `properties`, keys are field names, not keywords.
+    out[key] =
+      key === 'properties' && value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value).map(([name, sub]) => [name, stripConstraints(sub)]),
+          )
+        : stripConstraints(value);
+  }
+  return out;
 }

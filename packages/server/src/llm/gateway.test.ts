@@ -253,4 +253,23 @@ describe('toApiSchema', () => {
       properties: { items: { type: 'array', items: { type: 'object', required: ['id'] } } },
     });
   });
+
+  it('drops length and range keywords but keeps fields with those names', () => {
+    const schema = toApiSchema(
+      z.object({
+        name: z.string().min(1).max(80),
+        score: z.number().min(0).max(100),
+        tags: z.array(z.string()).min(1).default([]),
+        default: z.string(),
+      }),
+    );
+    const json = JSON.stringify(schema);
+    for (const keyword of ['minLength', 'maxLength', 'minimum', 'maximum', 'minItems']) {
+      expect(json).not.toContain(`"${keyword}"`);
+    }
+    expect(schema).toMatchObject({
+      properties: { default: { type: 'string' }, tags: { type: 'array' } },
+      required: expect.arrayContaining(['name', 'score', 'tags', 'default']) as unknown,
+    });
+  });
 });
