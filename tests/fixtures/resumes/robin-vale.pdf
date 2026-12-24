@@ -1,0 +1,53 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1476 >>
+stream
+BT /F2 10 Tf 50 760 Td (ROBIN VALE) Tj ET
+BT /F1 10 Tf 50 745 Td (robin.vale@example.test | 416-555-0142 | Toronto, ON | github.com/robinvale-example) Tj ET
+BT /F2 12 Tf 50 722 Td (EXPERIENCE) Tj ET
+BT /F2 10 Tf 50 707 Td (Data Analyst, Northwind Robotics, Toronto, ON \(May 2024 - Present\)) Tj ET
+BT /F1 10 Tf 50 692 Td (- Built 14 Power BI dashboards tracking production downtime for 3 plants) Tj ET
+BT /F1 10 Tf 50 677 Td (- Cut monthly reporting time from 6 hours to 45 minutes by automating SQL extracts) Tj ET
+BT /F1 10 Tf 50 662 Td (- Partnered with maintenance leads to rank 120 failure codes by cost) Tj ET
+BT /F2 10 Tf 50 647 Td (Operations Analyst Intern, Blue Heron Foods, Mississauga, ON \(Jan 2023 - Aug 2023\)) Tj ET
+BT /F1 10 Tf 50 632 Td (- Modelled warehouse pick paths in Python, reducing average walk distance by 11%) Tj ET
+BT /F1 10 Tf 50 617 Td (- Cleaned 2 years of order data \(1.2M rows\) for a demand forecast) Tj ET
+BT /F2 12 Tf 50 594 Td (EDUCATION) Tj ET
+BT /F2 10 Tf 50 579 Td (University of Lakeshore, BASc Industrial Engineering \(2019 - 2024\)) Tj ET
+BT /F1 10 Tf 50 564 Td (- Dean's List, 4 terms) Tj ET
+BT /F2 12 Tf 50 541 Td (SKILLS) Tj ET
+BT /F1 10 Tf 50 526 Td (Analytics: SQL, Python, pandas, Power BI, Excel) Tj ET
+BT /F1 10 Tf 50 511 Td (Methods: Lean Six Sigma, time studies, forecasting) Tj ET
+BT /F2 12 Tf 50 488 Td (CERTIFICATIONS) Tj ET
+BT /F1 10 Tf 50 473 Td (Lean Six Sigma Green Belt, Example Quality Institute \(2023\)) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001779 00000 n 
+0000001876 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1978
+%%EOF
