@@ -1,0 +1,53 @@
+{
+  "contact": {
+    "name": "Amara Okonjo",
+    "email": "amara.okonjo@example.test",
+    "location": "Vancouver, BC",
+    "links": [{ "label": "LinkedIn", "url": "linkedin.com/in/amara-okonjo-example" }]
+  },
+  "summary": "Full-stack developer who likes boring, reliable systems and fast checkouts.",
+  "experience": [
+    {
+      "employer": "Quill & Co",
+      "title": "Software Developer",
+      "location": "Vancouver, BC",
+      "start": "Mar 2022",
+      "end": "Present",
+      "bullets": [
+        "Shipped a React checkout used by 40,000 monthly customers",
+        "Moved 9 services from cron jobs to a queue, cutting failed jobs by 70%"
+      ]
+    },
+    {
+      "employer": "Harbourlight Studios",
+      "title": "Junior Developer",
+      "location": "Remote",
+      "start": "Jun 2020",
+      "end": "Feb 2022",
+      "bullets": ["Wrote integration tests that raised coverage from 38% to 81%"]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Coastline Institute of Technology",
+      "degree": "Diploma",
+      "field": "Computer Systems",
+      "start": "2018",
+      "end": "2020",
+      "bullets": []
+    }
+  ],
+  "projects": [
+    {
+      "name": "Trailmark",
+      "role": "route planner for cyclists (TypeScript, Mapbox)",
+      "bullets": ["Reached 1,200 weekly users after a launch post"]
+    }
+  ],
+  "skills": [
+    { "category": "Languages", "items": ["TypeScript", "Python", "Go"] },
+    { "category": "Tools", "items": ["React", "Node.js", "PostgreSQL", "Docker"] }
+  ],
+  "certifications": [],
+  "other": []
+}

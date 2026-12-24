@@ -1,0 +1,40 @@
+{
+  "contact": {
+    "name": "Teodor Lindqvist",
+    "email": "teodor.l@example.test",
+    "location": "Gothenburg, Sweden",
+    "links": [{ "label": "Portfolio", "url": "https://example.test/teodor" }]
+  },
+  "experience": [
+    {
+      "employer": "Fjordline Packaging",
+      "title": "Process Engineer",
+      "start": "2021",
+      "end": "Present",
+      "bullets": [
+        "Redesigned a filler line changeover, saving 25 minutes per shift",
+        "Led a 5-person kaizen team on scrap reduction (scrap down 18%)"
+      ]
+    },
+    {
+      "employer": "Fjordline Packaging",
+      "title": "Engineering Intern",
+      "start": "Summer 2020",
+      "bullets": ["Built a Minitab capability study for 3 sealing machines"]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Northvale University",
+      "degree": "MEng",
+      "field": "Mechanical Engineering",
+      "start": "2019",
+      "end": "2021",
+      "bullets": []
+    }
+  ],
+  "projects": [],
+  "skills": [{ "items": ["SolidWorks", "Minitab", "PLC basics", "FMEA & root-cause analysis"] }],
+  "certifications": [],
+  "other": []
+}

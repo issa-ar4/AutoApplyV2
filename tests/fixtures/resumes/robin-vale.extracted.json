@@ -1,0 +1,53 @@
+{
+  "contact": {
+    "name": "Robin Vale",
+    "email": "robin.vale@example.test",
+    "phone": "416-555-0142",
+    "location": "Toronto, ON",
+    "links": [{ "label": "GitHub", "url": "github.com/robinvale-example" }]
+  },
+  "experience": [
+    {
+      "employer": "Northwind Robotics",
+      "title": "Data Analyst",
+      "location": "Toronto, ON",
+      "start": "May 2024",
+      "end": "Present",
+      "bullets": [
+        "Built 14 Power BI dashboards tracking production downtime for 3 plants",
+        "Cut monthly reporting time from 6 hours to 45 minutes by automating SQL extracts",
+        "Partnered with maintenance leads to rank 120 failure codes by cost"
+      ]
+    },
+    {
+      "employer": "Blue Heron Foods",
+      "title": "Operations Analyst Intern",
+      "location": "Mississauga, ON",
+      "start": "Jan 2023",
+      "end": "Aug 2023",
+      "bullets": [
+        "Modelled warehouse pick paths in Python, reducing average walk distance by 11%",
+        "Cleaned 2 years of order data (1.2M rows) for a demand forecast"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "University of Lakeshore",
+      "degree": "BASc",
+      "field": "Industrial Engineering",
+      "start": "2019",
+      "end": "2024",
+      "bullets": ["Dean's List, 4 terms"]
+    }
+  ],
+  "projects": [],
+  "skills": [
+    { "category": "Analytics", "items": ["SQL", "Python", "pandas", "Power BI", "Excel"] },
+    { "category": "Methods", "items": ["Lean Six Sigma", "time studies", "forecasting"] }
+  ],
+  "certifications": [
+    { "name": "Lean Six Sigma Green Belt", "issuer": "Example Quality Institute", "date": "2023" }
+  ],
+  "other": []
+}

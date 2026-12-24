@@ -100,7 +100,7 @@ export function getMasterResume(db: Db): ResumeRow | undefined {
 export function updateResume(
   db: Db,
   id: string,
-  values: Partial<Pick<ResumeRow, 'data' | 'rawText' | 'filePath' | 'fileName'>>,
+  values: Partial<Pick<ResumeRow, 'data' | 'rawText' | 'filePath' | 'fileName' | 'mimeType'>>,
 ): ResumeRow | undefined {
   return db.update(resumes).set(values).where(eq(resumes.id, id)).returning().get();
 }

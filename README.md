@@ -11,6 +11,7 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - A local SQLite database (`data/autoapply.sqlite`) with migrations that run automatically, and tested functions for the profile, settings, resumes, jobs, runs and their steps, applications, contacts, emails, cost estimates and the spending ledger.
 - A model gateway that every Claude call goes through: per-step model choice, the price table (checked Dec 19, 2026), structured output validated with Zod and repaired once, retries on 429 and 529, usage and cost written to the ledger, and a stop before any call that would pass a run's spending cap. Tests use a fake client and recorded responses, never the real API.
 - A cost estimator: for each pipeline or tool it lists every step with its model, calls, tokens, web searches, Apollo credits and a low–high cost in USD (and a second currency if you set one), with the assumptions in plain words. Known text is counted with the API's token counter and cached; reply lengths calibrate from your own history. Spending requires an estimate you confirmed in the last 30 minutes for the same work, and each run stops before passing 125% of the high end (or your own cap).
+- Master resume reading: upload a PDF, DOCX, TXT, Markdown or LaTeX file, confirm the estimate, and one Haiku call turns it into structured data where every entry and bullet has a stable ID. The result comes with things to check (missing email or dates, repeated bullets, bullets that don't match your file) and can be fixed one edit at a time. No web screen or HTTP route yet: those come in steps 10 and 11.
 - A placeholder web page (`npm run dev`) that the browser tests load.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
@@ -73,7 +74,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 2. Database: SQLite and Drizzle schema, migrations, repository functions
 - [x] 3. Model gateway: model registry, structured output, usage ledger, retries, fake client
 - [x] 4. Estimator and budget cap
-- [ ] 5. Master resume upload and extraction
+- [x] 5. Master resume upload and extraction
 - [ ] 6. Reading postings: Greenhouse, Lever, Ashby, generic pages, pasted text
 - [ ] 7. Ranking: hard filters, keyword prefilter, rubric, relevance %
 - [ ] 8. Tailoring and the fabrication check
