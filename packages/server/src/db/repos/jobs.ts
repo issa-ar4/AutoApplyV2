@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { dedupeKey } from '@autoapply/core';
 import type { Db } from '../client.ts';
 import { jobs, resumes, JOB_STATUSES } from '../schema.ts';
 
@@ -9,17 +10,8 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export type ResumeRow = typeof resumes.$inferSelect;
 export type NewResume = Omit<typeof resumes.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>;
 
-const squash = (s: string | null | undefined) =>
-  (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-
-/** Same company, title and location means the same job. */
-export function dedupeKey(job: {
-  company: string;
-  title: string;
-  location?: string | null | undefined;
-}) {
-  return [squash(job.company), squash(job.title), squash(job.location)].join('|');
-}
+/** Same company, title and location means the same job. Shared with core's merge. */
+export { dedupeKey };
 
 /** Finds a stored job that the new one duplicates, by canonical link or by dedupe key. */
 export function findDuplicateJob(
