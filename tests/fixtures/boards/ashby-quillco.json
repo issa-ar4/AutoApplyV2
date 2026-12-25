@@ -1,0 +1,49 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "0c3f2a10-aaaa-4bbb-8ccc-0123456789ab",
+      "title": "Software Developer, Checkout",
+      "department": "Engineering",
+      "team": "Payments",
+      "employmentType": "FullTime",
+      "location": "Vancouver, BC",
+      "secondaryLocations": [
+        {
+          "location": "Remote (Canada)"
+        }
+      ],
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": "Hybrid",
+      "publishedAt": "2026-12-18T17:00:00.000+00:00",
+      "jobUrl": "https://jobs.ashbyhq.com/quillco/0c3f2a10-aaaa-4bbb-8ccc-0123456789ab",
+      "applyUrl": "https://jobs.ashbyhq.com/quillco/0c3f2a10-aaaa-4bbb-8ccc-0123456789ab/application",
+      "descriptionPlain": "Quill & Co sells stationery online. Join the team that owns checkout.\n\nRequired: 3+ years of TypeScript and React. Experience with payments.\nNice to have: Go, PostgreSQL.",
+      "descriptionHtml": "<p>Quill &amp; Co sells stationery online.</p>",
+      "compensation": {
+        "compensationTierSummary": "CA$110K \u2013 CA$135K",
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "CAD",
+            "minValue": 110000,
+            "maxValue": 135000
+          }
+        ]
+      }
+    },
+    {
+      "id": "1d4e3b21-bbbb-4ccc-8ddd-123456789abc",
+      "title": "Staff Engineer (hidden)",
+      "location": "Vancouver, BC",
+      "isListed": false,
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "publishedAt": "2026-12-01T17:00:00.000+00:00",
+      "jobUrl": "https://jobs.ashbyhq.com/quillco/1d4e3b21-bbbb-4ccc-8ddd-123456789abc",
+      "descriptionPlain": "Internal posting."
+    }
+  ]
+}

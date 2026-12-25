@@ -1,0 +1,41 @@
+{
+  "jobs": [
+    {
+      "id": 4012345,
+      "title": "Data Analyst, Plant Operations",
+      "absolute_url": "https://job-boards.greenhouse.io/northwindrobotics/jobs/4012345",
+      "updated_at": "2026-12-12T09:00:00-05:00",
+      "first_published": "2026-12-10T09:00:00-05:00",
+      "company_name": "Northwind Robotics",
+      "requisition_id": "DA-114",
+      "location": {
+        "name": "Toronto, ON"
+      },
+      "content": "&lt;p&gt;Northwind Robotics builds inspection robots for food plants.&lt;/p&gt;\n&lt;h3&gt;What you&#x27;ll do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Build Power BI reports on plant downtime&lt;/li&gt;&lt;li&gt;Write SQL against our maintenance warehouse&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;2+ years of SQL&lt;/li&gt;&lt;li&gt;Experience with Power BI or Tableau&lt;/li&gt;&lt;li&gt;Degree in engineering, statistics or similar&lt;/li&gt;&lt;/ul&gt;\n&lt;h3&gt;Nice to have&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Python (pandas)&lt;/li&gt;&lt;li&gt;Lean Six Sigma&lt;/li&gt;&lt;/ul&gt;\n&lt;p&gt;Salary range: $72,000 - $88,000 CAD per year. Hybrid, 3 days a week in our Toronto office.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Operations"
+        }
+      ],
+      "metadata": null
+    },
+    {
+      "id": 4099999,
+      "title": "Senior Accountant",
+      "absolute_url": "https://job-boards.greenhouse.io/northwindrobotics/jobs/4099999",
+      "updated_at": "2026-09-02T09:00:00-04:00",
+      "first_published": "2026-09-01T09:00:00-04:00",
+      "company_name": "Northwind Robotics",
+      "location": {
+        "name": "Toronto, ON"
+      },
+      "content": "&lt;p&gt;Help our finance team close the books each month.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;CPA designation&lt;/li&gt;&lt;/ul&gt;",
+      "departments": [],
+      "metadata": null
+    }
+  ],
+  "meta": {
+    "total": 2
+  }
+}

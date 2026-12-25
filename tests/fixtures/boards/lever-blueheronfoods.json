@@ -1,0 +1,53 @@
+[
+  {
+    "id": "5a1c7f00-1111-4222-8333-944455556666",
+    "text": "Operations Analyst",
+    "hostedUrl": "https://jobs.lever.co/blueheronfoods/5a1c7f00-1111-4222-8333-944455556666",
+    "applyUrl": "https://jobs.lever.co/blueheronfoods/5a1c7f00-1111-4222-8333-944455556666/apply",
+    "createdAt": 1797343200000,
+    "workplaceType": "onsite",
+    "categories": {
+      "location": "Mississauga, ON",
+      "allLocations": ["Mississauga, ON"],
+      "commitment": "Full-time",
+      "team": "Supply Chain"
+    },
+    "descriptionPlain": "Blue Heron Foods makes frozen meals for grocers across Canada. You'll model warehouse flows and find waste.",
+    "description": "<div>Blue Heron Foods makes frozen meals for grocers across Canada.</div>",
+    "lists": [
+      {
+        "text": "You have",
+        "content": "<li>1+ years in operations or supply chain analytics</li><li>Strong Excel and SQL</li>"
+      },
+      {
+        "text": "Bonus points",
+        "content": "<li>Python</li><li>Experience with warehouse management systems</li>"
+      }
+    ],
+    "additionalPlain": "We review every application by hand.",
+    "salaryRange": {
+      "min": 65000,
+      "max": 75000,
+      "currency": "CAD",
+      "interval": "per-year-salary"
+    }
+  },
+  {
+    "id": "6b2d8f11-2222-4333-8444-a55566667777",
+    "text": "Line Supervisor (Night Shift)",
+    "hostedUrl": "https://jobs.lever.co/blueheronfoods/6b2d8f11-2222-4333-8444-a55566667777",
+    "createdAt": 1793541600000,
+    "workplaceType": "onsite",
+    "categories": {
+      "location": "Mississauga, ON",
+      "commitment": "Full-time"
+    },
+    "descriptionPlain": "Lead a team of 12 on our night production line.",
+    "lists": [
+      {
+        "text": "Requirements",
+        "content": "<li>3 years supervising in food manufacturing</li>"
+      }
+    ]
+  }
+]
