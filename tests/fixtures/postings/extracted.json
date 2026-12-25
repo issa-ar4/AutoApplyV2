@@ -1,0 +1,100 @@
+{
+  "Data Analyst, Plant Operations": {
+    "title": "Data Analyst, Plant Operations",
+    "company": "Northwind Robotics",
+    "locations": ["Toronto, ON"],
+    "workplace": "hybrid",
+    "seniority": "entry",
+    "mustHave": [
+      "2+ years of SQL",
+      "Experience with Power BI or Tableau",
+      "Degree in engineering, statistics or similar"
+    ],
+    "niceToHave": ["Python (pandas)", "Lean Six Sigma"],
+    "salary": { "min": 72000, "max": 88000, "currency": "CAD", "period": "year" },
+    "closed": false
+  },
+  "Senior Accountant": {
+    "title": "Senior Accountant",
+    "company": "Northwind Robotics",
+    "locations": ["Toronto, ON"],
+    "workplace": "unknown",
+    "seniority": "senior",
+    "mustHave": ["CPA designation"],
+    "niceToHave": [],
+    "closed": false
+  },
+  "Operations Analyst": {
+    "title": "Operations Analyst",
+    "company": "Blue Heron Foods",
+    "locations": ["Mississauga, ON"],
+    "workplace": "onsite",
+    "seniority": "entry",
+    "mustHave": ["1+ years in operations or supply chain analytics", "Strong Excel and SQL"],
+    "niceToHave": ["Python", "Experience with warehouse management systems"],
+    "salary": { "min": 65000, "max": 75000, "currency": "CAD", "period": "year" },
+    "closed": false
+  },
+  "Line Supervisor (Night Shift)": {
+    "title": "Line Supervisor (Night Shift)",
+    "company": "Blue Heron Foods",
+    "locations": ["Mississauga, ON"],
+    "workplace": "onsite",
+    "seniority": "mid",
+    "mustHave": ["3 years supervising in food manufacturing"],
+    "niceToHave": [],
+    "closed": false
+  },
+  "Software Developer, Checkout": {
+    "title": "Software Developer, Checkout",
+    "company": "Quill & Co",
+    "companyDomain": "quill-co.example",
+    "locations": ["Vancouver, BC", "Remote (Canada)"],
+    "workplace": "hybrid",
+    "seniority": "mid",
+    "mustHave": ["3+ years of TypeScript and React", "Experience with payments"],
+    "niceToHave": ["Go", "PostgreSQL"],
+    "salary": { "min": 110000, "max": 135000, "currency": "CAD", "period": "year" },
+    "closed": false
+  },
+  "Junior Developer": {
+    "title": "Junior Developer",
+    "company": "Harbourlight Studios",
+    "companyDomain": "harbourlight.example",
+    "locations": ["Canada"],
+    "workplace": "remote",
+    "seniority": "entry",
+    "mustHave": [
+      "A diploma or degree in computer science, or equivalent experience",
+      "Some TypeScript or JavaScript you can show us"
+    ],
+    "niceToHave": ["Unity or Godot", "Experience shipping a mobile app"],
+    "salary": { "min": 58000, "max": 66000, "period": "year" },
+    "postedDate": "2026-12-05",
+    "closed": false
+  },
+  "QA Tester": {
+    "title": "QA Tester",
+    "company": "Harbourlight Studios",
+    "locations": [],
+    "workplace": "unknown",
+    "seniority": "unknown",
+    "mustHave": [],
+    "niceToHave": [],
+    "closed": true
+  },
+  "Junior Buyer": {
+    "title": "Junior Buyer",
+    "company": "Ferncliff Hardware",
+    "locations": ["Calgary, AB"],
+    "workplace": "onsite",
+    "seniority": "entry",
+    "mustHave": [
+      "Diploma or degree in business, supply chain or engineering",
+      "Comfortable with Excel (pivot tables, lookups)"
+    ],
+    "niceToHave": ["Experience with an ERP such as NetSuite", "APICS or similar coursework"],
+    "postedDate": "6 days ago",
+    "closed": false
+  }
+}
