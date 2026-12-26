@@ -1,0 +1,50 @@
+{
+  "Data Analyst, Plant Operations": {
+    "mustHave": {
+      "score": 90,
+      "evidence": "SQL extracts and 14 Power BI dashboards at Northwind Robotics; BASc Industrial Engineering"
+    },
+    "niceToHave": {
+      "score": 100,
+      "evidence": "Python and pandas listed; Lean Six Sigma Green Belt"
+    },
+    "seniority": { "score": 80, "evidence": "About 2.5 years as an analyst against 2+ asked" },
+    "domain": { "score": 95, "evidence": "Already tracks production downtime for 3 plants" },
+    "location": { "score": 100, "evidence": "Based in Toronto; hybrid role in Toronto" }
+  },
+  "Operations Analyst": {
+    "mustHave": {
+      "score": 85,
+      "evidence": "Operations analyst intern at Blue Heron Foods; SQL and Excel"
+    },
+    "niceToHave": { "score": 70, "evidence": "Python shown; no warehouse management system named" },
+    "seniority": { "score": 85, "evidence": "1+ years asked; has about 3" },
+    "domain": { "score": 90, "evidence": "Modelled warehouse pick paths at a food company" },
+    "location": { "score": 80, "evidence": "Toronto to Mississauga on site" }
+  },
+  "Software Developer, Checkout": {
+    "mustHave": { "score": 15, "evidence": "No TypeScript, React or payments work in the resume" },
+    "niceToHave": { "score": 0, "evidence": "No Go or PostgreSQL" },
+    "seniority": {
+      "score": 50,
+      "evidence": "3+ years of software development asked; analyst background"
+    },
+    "domain": { "score": 20, "evidence": "E-commerce checkout, unlike manufacturing analytics" },
+    "location": { "score": 40, "evidence": "Vancouver or remote in Canada; person is in Toronto" }
+  },
+  "Junior Buyer": {
+    "mustHave": { "score": 90, "evidence": "BASc in engineering; strong Excel" },
+    "niceToHave": { "score": 20, "evidence": "No ERP or APICS coursework shown" },
+    "seniority": { "score": 90, "evidence": "Entry-level role" },
+    "domain": { "score": 60, "evidence": "Demand forecasting relates to purchasing" },
+    "location": { "score": 30, "evidence": "On site in Calgary; person is in Toronto" }
+  },
+  "Production Planner": {
+    "mustHave": { "score": 90, "evidence": "SQL extracts and Power BI dashboards; forecasting" },
+    "niceToHave": { "score": 50, "evidence": "The posting lists no nice-to-haves" },
+    "seniority": { "score": 80, "evidence": "Entry-level role, 2+ years shown" },
+    "domain": { "score": 95, "evidence": "Manufacturing plants and downtime tracking" },
+    "location": { "score": 100, "evidence": "Toronto, ON" },
+    "relevance": 100
+  }
+}
