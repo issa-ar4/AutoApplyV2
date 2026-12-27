@@ -1,0 +1,110 @@
+{
+  "keywords": [
+    {
+      "term": "SQL",
+      "weight": "high"
+    },
+    {
+      "term": "Power BI",
+      "weight": "high"
+    },
+    {
+      "term": "Tableau",
+      "weight": "medium"
+    },
+    {
+      "term": "downtime",
+      "weight": "high"
+    },
+    {
+      "term": "Python",
+      "weight": "medium"
+    },
+    {
+      "term": "Lean Six Sigma",
+      "weight": "low"
+    }
+  ],
+  "gaps": {
+    "matches": ["SQL", "Power BI", "downtime", "Python", "Lean Six Sigma"],
+    "partial": ["2+ years of SQL: about 2.5 years across two roles"],
+    "missing": ["Tableau"],
+    "irrelevant": ["Dean's List"]
+  },
+  "strategy": "Lead with the downtime dashboards, which match the role almost word for word. Put the SQL automation second for the 2+ years of SQL. Keep the internship short and cut the Dean's List line.",
+  "resume": {
+    "summary": {
+      "text": "Data analyst who builds Power BI dashboards and SQL pipelines on production downtime.",
+      "sourceIds": ["b_8d9c867b0e", "b_7f1a2985c9"]
+    },
+    "experience": [
+      {
+        "entryId": "exp_095f20d4d8",
+        "bullets": [
+          {
+            "text": "Built 14 Power BI dashboards tracking production downtime across 3 plants",
+            "sourceIds": ["b_8d9c867b0e"],
+            "weight": "high"
+          },
+          {
+            "text": "Automated SQL extracts, cutting monthly reporting time by 80%",
+            "sourceIds": ["b_7f1a2985c9"],
+            "weight": "high"
+          },
+          {
+            "text": "Ranked 120 failure codes by cost with maintenance leads",
+            "sourceIds": ["b_5fa11fe9c9"],
+            "weight": "medium"
+          },
+          {
+            "text": "Built Tableau dashboards for plant managers",
+            "sourceIds": ["b_8d9c867b0e"],
+            "weight": "medium"
+          }
+        ]
+      },
+      {
+        "entryId": "exp_6daeb7de35",
+        "bullets": [
+          {
+            "text": "Cleaned 2 years of order data (1.2M rows) for a demand forecast",
+            "sourceIds": ["b_561e809591"],
+            "weight": "low"
+          }
+        ]
+      }
+    ],
+    "projects": [],
+    "education": [
+      {
+        "entryId": "edu_e13d3942db",
+        "bullets": []
+      }
+    ],
+    "skills": ["SQL", "Power BI", "Python", "pandas", "Lean Six Sigma"],
+    "certificationIds": ["cert_8230b5216d"]
+  },
+  "changeLog": [
+    {
+      "change": "Moved the downtime dashboards to the top and used the posting's word 'downtime'",
+      "requirement": "Build Power BI reports on plant downtime",
+      "bulletIds": ["b_8d9c867b0e"]
+    },
+    {
+      "change": "Led the SQL bullet with the automation",
+      "requirement": "2+ years of SQL",
+      "bulletIds": ["b_7f1a2985c9"]
+    },
+    {
+      "change": "Dropped the Dean's List line",
+      "requirement": "None: not relevant to this job",
+      "bulletIds": ["b_b7d5fae21b"]
+    }
+  ],
+  "prepare": [
+    {
+      "gap": "Tableau",
+      "suggestion": "Say you use Power BI daily and can show how quickly you'd pick up Tableau's equivalent features."
+    }
+  ]
+}

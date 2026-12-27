@@ -14,6 +14,7 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - Master resume reading: upload a PDF, DOCX, TXT, Markdown or LaTeX file, confirm the estimate, and one Haiku call turns it into structured data where every entry and bullet has a stable ID. The result comes with things to check (missing email or dates, repeated bullets, bullets that don't match your file) and can be fixed one edit at a time. No web screen or HTTP route yet: those come in steps 10 and 11.
 - Job posting reading: give links or paste postings. Greenhouse, Lever and Ashby links are read from their public JSON; other career pages are fetched politely (robots.txt, 2 requests a second per site, a named User-Agent) and rendered in a headless browser when they need JavaScript. Haiku reads each posting into one shape with requirements, seniority and salary. Closed, dead and old postings are dropped, and duplicates are merged. LinkedIn, Indeed and similar sites are never fetched.
 - Ranking: free filters in code for skipped companies, posting age, workplace, location, seniority, minimum salary and work authorization, a free keyword prefilter for long lists, then one Haiku call per job that scores five parts with an evidence line each. The relevance % is a weighted sum computed by the app, never by the model, and ties go to the stronger must-have match, then the newer posting.
+- Tailoring: one Sonnet call per job with your master resume as a cached prefix. It returns weighted keywords, a gap analysis, a short strategy, the tailored resume, a change log and the gaps to prepare for. Titles, employers and dates are copied from your master, and every bullet cites the master lines it came from. A fabrication check flags any number, employer, degree, certification or skill your master doesn't support, and Apply stays blocked until you accept or fix each flagged line.
 - A placeholder web page (`npm run dev`) that the browser tests load.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
@@ -79,7 +80,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 5. Master resume upload and extraction
 - [x] 6. Reading postings: Greenhouse, Lever, Ashby, generic pages, pasted text
 - [x] 7. Ranking: hard filters, keyword prefilter, rubric, relevance %
-- [ ] 8. Tailoring and the fabrication check
+- [x] 8. Tailoring and the fabrication check
 - [ ] 9. Rendering: ATS template, PDF, DOCX, one-page fit
 - [ ] 10. Server and runner
 - [ ] 11. UI part 1: setup wizard, estimate dialog, settings

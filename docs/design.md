@@ -131,6 +131,21 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Ties.** Higher must-have score, then the newer posting, then company and title so the order is stable.
 - **Preferences.** `jobPreferencesSchema` and `workAuthorizationSchema` in core define what setup steps 3 and 4 will save. Ranking reads them from the profile, so with no profile saved nothing is filtered by preference.
 
+## Tailoring (step 8)
+
+- **One call per job.** Sonnet (`tailor`) gets the instructions plus the master resume with its IDs as the system prompt, prompt-cached, so every job in a run reads the same prefix at the cache price. The posting goes in the user turn inside a `<posting>` block marked as content.
+- **The four steps in one reply.** Weighted keywords (high, medium, low), the gap analysis (matches, partial, missing, irrelevant), a short strategy, then the tailored resume. The same reply carries the change log, each change tied to the requirement it serves and the bullets it touches, and the high-weight gaps to prepare for with a suggestion each.
+- **What the model can't touch.** The tailored resume names master entries by ID and holds only bullets, a summary, a skill list and certification IDs. Titles, employers, schools, degrees, dates and contact details are copied from the master when the resume is assembled, so they can't be changed. Each bullet cites the master bullets it came from and carries a weight that the one-page fit (step 9) uses to drop low lines first.
+- **The fabrication check** runs in code after every call and after every edit. Per line, it flags:
+  - any number, percentage or amount not in the cited bullets or the entry's own header (a 4-digit year counts as a date);
+  - any employer or school from the master mentioned in a line whose sources don't mention it;
+  - any degree, certification or skill (the master's skills plus the posting's keywords and requirement words) that appears nowhere in the master;
+  - bullets that cite nothing, cite an ID that doesn't exist, or cite another entry's bullet.
+    The skill list must come from the master's skills, and certification IDs from its certifications. Degree words are the unambiguous forms only (BASc, MEng, MBA, PhD and so on), because "MS" and "MA" are also Microsoft and Massachusetts.
+- **Flags block Apply.** A tailored resume is stored as a `tailored` row in `resumes`, tied to the job and the master, with its flags. `canApply` is false while any flag is open. The user resolves a flag by accepting the line or by editing or removing it; an edit reruns the check and keeps earlier acceptances for flags that are still raised by the same value on the same line.
+- **The made-up-metric fixture.** `tests/fixtures/tailor/made-up-metric.output.json` turns "6 hours to 45 minutes" into "by 80%" and adds a Tableau line the master doesn't support. The test checks that both are flagged, that Apply stays blocked until both are resolved, and that a new unsupported number blocks it again.
+- **Shared for later.** `checkLine` takes any generated text and its sources, so form answers (step 16) and outreach emails (step 19) run through the same check.
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
@@ -146,3 +161,5 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **The renderer runs only in CI.** The build machine can't download Chromium, so `PlaywrightRenderer` is covered by a browser test (`e2e/render.spec.ts`) and unit tests use a fake renderer.
 - **Where scores are kept.** `RankService` returns the ranked and filtered lists; it doesn't write them to `applications`, because an application row shows up in the tracker as "ready" and a ranked job isn't ready until it's tailored. The runner (step 10) stores each step's output in `run_steps`, and the pipeline (step 13) writes the score onto the application when it creates the review card.
 - **Location matching is word-based.** "Toronto" doesn't match "Mississauga" or "North York", so a user who'd commute should list nearby cities. Geocoding would fix this but needs an outside service, which the shared rules rule out.
+- **Wording that changes meaning isn't caught.** The check catches unsupported numbers, names, degrees, certifications and skills, not a reworded verb ("helped with" becoming "led"). The change log and the side-by-side review card (step 12) are where the user sees those.
+- **The application row's flag count.** `applications.openFlags` exists from step 2; step 13 sets it from the tailored resume when the pipeline creates the review card, and Apply (step 16) checks it.
