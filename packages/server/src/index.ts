@@ -7,3 +7,4 @@ export { loadPrompt, PROMPTS_DIR } from './prompts.ts';
 export * as jobs from './jobs/index.ts';
 export * as rank from './rank/index.ts';
 export * as tailor from './tailor/index.ts';
+export * as render from './render/index.ts';

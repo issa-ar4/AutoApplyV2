@@ -146,6 +146,15 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **The made-up-metric fixture.** `tests/fixtures/tailor/made-up-metric.output.json` turns "6 hours to 45 minutes" into "by 80%" and adds a Tableau line the master doesn't support. The test checks that both are flagged, that Apply stays blocked until both are resolved, and that a new unsupported number blocks it again.
 - **Shared for later.** `checkLine` takes any generated text and its sources, so form answers (step 16) and outreach emails (step 19) run through the same check.
 
+## Rendering (step 9)
+
+- **One template.** `renderResumeHtml` in core: one column, standard headings (Summary, Experience, Projects, Education, Skills, Certifications), real text in reading order, Arial 10.5 pt, US Letter with half-inch margins, and no tables, images, icons or columns. Every value is HTML-escaped. Empty sections are left out.
+- **PDF.** Headless Chromium through Playwright prints the same HTML. The page is loaded in an offline browser context, so a resume can't reach the network. Page count comes from the layout height at the printable width, which is the same number the PDF ends up with.
+- **DOCX.** The `docx` package builds the same order with Word's built-in heading styles and real bullets, no tables or images. `docx` moved from a root dev dependency to the server.
+- **One-page fit, no model call.** While the render runs over a page, `fitToPages` drops one bullet and measures again: low weight first, then medium, then high; within a weight, from the entry with the most bullets, last line first. An entry always keeps its first bullet, and headers, summary and skills are never dropped. If even that runs over, the render says `fits: false` with the page count, and the review card can show it.
+- **File names.** `First_Last_Company_Role.pdf` (and `.docx`), each part in plain ASCII PascalCase, accents folded, capped at 40 characters: `Robin_Vale_NorthwindRobotics_DataAnalystPlantOperations.pdf`. Files go to `DATA_DIR/renders/<resume id>/` with owner-only permissions.
+- **Stale renders.** The render is recorded on the tailored resume (paths, pages, dropped lines, time). Any edit to a line clears it, so an outdated file is never the one sent; the review card re-renders after edits (step 12).
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
@@ -163,3 +172,5 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Location matching is word-based.** "Toronto" doesn't match "Mississauga" or "North York", so a user who'd commute should list nearby cities. Geocoding would fix this but needs an outside service, which the shared rules rule out.
 - **Wording that changes meaning isn't caught.** The check catches unsupported numbers, names, degrees, certifications and skills, not a reworded verb ("helped with" becoming "led"). The change log and the side-by-side review card (step 12) are where the user sees those.
 - **The application row's flag count.** `applications.openFlags` exists from step 2; step 13 sets it from the tailored resume when the pipeline creates the review card, and Apply (step 16) checks it.
+- **Letter, not A4.** The page size is US Letter, the North American default. Users elsewhere may want A4; the size is one constant in `render/html.ts` and the PDF engine's constructor, and could become a setting.
+- **Name and contact line.** The contact line shows email, phone, location and every link from the master. There's no per-job choice of which links to show yet.

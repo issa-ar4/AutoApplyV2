@@ -46,6 +46,18 @@ export const tailoredRecordSchema = tailorOutputSchema.extend({
   ),
   /** Terms the check watches for: the model's keywords and the posting's own. */
   watchTerms: z.array(z.string()),
+  /** The last render, cleared by any edit so a stale file is never sent. */
+  render: z
+    .object({
+      fileName: z.string(),
+      pdfPath: z.string(),
+      docxPath: z.string(),
+      pages: z.number(),
+      fits: z.boolean(),
+      dropped: z.array(z.string()),
+      renderedAt: z.string(),
+    })
+    .optional(),
 });
 export type TailoredRecord = z.infer<typeof tailoredRecordSchema>;
 
@@ -156,6 +168,7 @@ export class TailorService {
     const master = this.master().resume;
     const resume: TailoredResume = editTailoredLine(record.resume, path, text);
     record.resume = resume;
+    delete record.render;
     record.flags = recheck(resume, master, record.flags as FabricationFlag[], record.watchTerms);
     return this.save(row, record, master);
   }

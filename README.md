@@ -15,6 +15,7 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - Job posting reading: give links or paste postings. Greenhouse, Lever and Ashby links are read from their public JSON; other career pages are fetched politely (robots.txt, 2 requests a second per site, a named User-Agent) and rendered in a headless browser when they need JavaScript. Haiku reads each posting into one shape with requirements, seniority and salary. Closed, dead and old postings are dropped, and duplicates are merged. LinkedIn, Indeed and similar sites are never fetched.
 - Ranking: free filters in code for skipped companies, posting age, workplace, location, seniority, minimum salary and work authorization, a free keyword prefilter for long lists, then one Haiku call per job that scores five parts with an evidence line each. The relevance % is a weighted sum computed by the app, never by the model, and ties go to the stronger must-have match, then the newer posting.
 - Tailoring: one Sonnet call per job with your master resume as a cached prefix. It returns weighted keywords, a gap analysis, a short strategy, the tailored resume, a change log and the gaps to prepare for. Titles, employers and dates are copied from your master, and every bullet cites the master lines it came from. A fabrication check flags any number, employer, degree, certification or skill your master doesn't support, and Apply stays blocked until you accept or fix each flagged line.
+- Rendering: each tailored resume becomes a PDF (through headless Chromium) and a DOCX from one ATS-safe template: one column, standard headings, real text, no tables or images. It's fitted to one page by dropping the lowest-weighted bullets, with no extra model call, and named `First_Last_Company_Role.pdf`.
 - A placeholder web page (`npm run dev`) that the browser tests load.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
@@ -81,7 +82,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 6. Reading postings: Greenhouse, Lever, Ashby, generic pages, pasted text
 - [x] 7. Ranking: hard filters, keyword prefilter, rubric, relevance %
 - [x] 8. Tailoring and the fabrication check
-- [ ] 9. Rendering: ATS template, PDF, DOCX, one-page fit
+- [x] 9. Rendering: ATS template, PDF, DOCX, one-page fit
 - [ ] 10. Server and runner
 - [ ] 11. UI part 1: setup wizard, estimate dialog, settings
 - [ ] 12. UI part 2: review cards and tracker
