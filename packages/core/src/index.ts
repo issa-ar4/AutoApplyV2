@@ -19,3 +19,4 @@ export * from './jobs/index.ts';
 export * from './config/ranking.ts';
 export * from './rank/index.ts';
 export * from './tailor/index.ts';
+export * from './render/index.ts';
