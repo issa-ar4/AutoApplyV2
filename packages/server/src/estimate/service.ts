@@ -50,7 +50,7 @@ export const currencySettingSchema = z.object({
   ratePerUsd: z.number().positive(),
 });
 
-const modelOverridesSchema = z.partialRecord(
+export const modelOverridesSchema = z.partialRecord(
   z.enum(LLM_STEP_NAMES as [LlmStep, ...LlmStep[]]),
   z.enum(MODEL_IDS as [ModelId, ...ModelId[]]),
 );
