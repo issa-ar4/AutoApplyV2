@@ -15,6 +15,7 @@
   },
   "scripts": {
     "setup": "playwright install chromium && node scripts/setup.mjs",
+    "start": "npm run build && node packages/server/src/main.ts",
     "dev": "npm run dev -w @autoapply/web",
     "build": "npm run build -w @autoapply/web",
     "lint": "eslint . && prettier --check .",
