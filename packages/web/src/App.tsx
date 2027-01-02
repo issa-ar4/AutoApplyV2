@@ -4,6 +4,8 @@ import { api, type SetupStatus } from './api.ts';
 import { TaskPicker } from './components/TaskPicker.tsx';
 import { MyJobList } from './tasks/MyJobList.tsx';
 import { RankList } from './tasks/RankList.tsx';
+import { TargetCompanies } from './tasks/TargetCompanies.tsx';
+import { CompanyJobs } from './tasks/CompanyJobs.tsx';
 import { TailorOne } from './tasks/TailorOne.tsx';
 import { ErrorNote, errorText } from './components/ui.tsx';
 import { ReviewScreen } from './review/ReviewScreen.tsx';
@@ -78,6 +80,12 @@ export function App() {
           <MyJobList onDone={review} onBack={home} />
         )}
         {status?.completed && view === 'home' && task === 'rank_list' && <RankList onBack={home} />}
+        {status?.completed && view === 'home' && task === 'target_companies' && (
+          <TargetCompanies onDone={review} onBack={home} />
+        )}
+        {status?.completed && view === 'home' && task === 'tool_company_jobs' && (
+          <CompanyJobs onBack={home} />
+        )}
         {status?.completed && view === 'home' && task === 'tailor_one' && (
           <TailorOne onDone={review} onBack={home} />
         )}

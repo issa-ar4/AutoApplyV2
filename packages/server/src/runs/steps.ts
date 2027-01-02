@@ -59,6 +59,8 @@ interface CompanyRoles {
   /** Roles left unread, by reason. */
   dropped: Partial<Record<RoleDrop | 'over_limit', number>>;
   jobIds: string[];
+  /** What the single tool shows for each role read. */
+  roles: { jobId: string; title: string; url: string }[];
   failures: string[];
 }
 
@@ -216,6 +218,7 @@ export function stepHandlers(s: Services): Record<string, StepHandler> {
             listed: 0,
             dropped: {},
             jobIds: [],
+            roles: [],
             failures: [],
           };
           perCompany.push(line);
@@ -246,6 +249,7 @@ export function stepHandlers(s: Services): Record<string, StepHandler> {
           const subset: Gathered = { items: toRead, failures: [] };
           const result = await ctx.limit('claude', () => s.postings.extract(subset, paidWith(ctx)));
           line.jobIds = result.jobs.map((j) => j.id);
+          line.roles = result.jobs.map((j) => ({ jobId: j.id, title: j.title, url: j.url }));
         }
         return {
           output: {

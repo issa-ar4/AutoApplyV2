@@ -30,7 +30,7 @@ export const TASKS: TaskOption[] = [
   {
     id: 'target_companies',
     kind: 'pipeline',
-    ready: false,
+    ready: true,
     title: 'Target companies',
     description:
       'Name one or more companies. Their open roles are found, ranked and tailored for. Up to 100 a run.',
@@ -45,7 +45,7 @@ export const TASKS: TaskOption[] = [
   {
     id: 'tool_company_jobs',
     kind: 'tool',
-    ready: false,
+    ready: true,
     title: 'Find jobs at companies',
     description: 'Open roles at the companies you name.',
   },
