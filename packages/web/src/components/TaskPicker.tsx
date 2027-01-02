@@ -5,7 +5,7 @@ export interface TaskOption {
   title: string;
   description: string;
   kind: 'pipeline' | 'tool';
-  /** Which build-plan step makes it work. The list shows the rest as coming soon. */
+  /** False until its build-plan step makes it work; the list shows those as coming soon. */
   ready: boolean;
 }
 
@@ -22,7 +22,7 @@ export const TASKS: TaskOption[] = [
   {
     id: 'my_job_list',
     kind: 'pipeline',
-    ready: false,
+    ready: true,
     title: 'My job list',
     description:
       'Paste job links or postings. They are ranked and your resume is tailored to each one. Up to 100 a run.',
@@ -52,14 +52,14 @@ export const TASKS: TaskOption[] = [
   {
     id: 'rank_list',
     kind: 'tool',
-    ready: false,
+    ready: true,
     title: 'Rank a list of jobs',
     description: 'A relevance % and its breakdown for each job you give.',
   },
   {
     id: 'tailor_one',
     kind: 'tool',
-    ready: false,
+    ready: true,
     title: 'Tailor for one job',
     description: 'A tailored resume, change log and gaps for a single posting.',
   },

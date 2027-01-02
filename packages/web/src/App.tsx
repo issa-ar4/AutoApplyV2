@@ -2,6 +2,9 @@ import { APP_NAME } from '@autoapply/core';
 import { useEffect, useState } from 'react';
 import { api, type SetupStatus } from './api.ts';
 import { TaskPicker } from './components/TaskPicker.tsx';
+import { MyJobList } from './tasks/MyJobList.tsx';
+import { RankList } from './tasks/RankList.tsx';
+import { TailorOne } from './tasks/TailorOne.tsx';
 import { ErrorNote, errorText } from './components/ui.tsx';
 import { ReviewScreen } from './review/ReviewScreen.tsx';
 import { Settings } from './settings/Settings.tsx';
@@ -14,6 +17,17 @@ export function App() {
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [view, setView] = useState<View>('home');
   const [error, setError] = useState<string | null>(null);
+  const [task, setTask] = useState<string | null>(null);
+  const [reviewRun, setReviewRun] = useState<string | undefined>(undefined);
+  const home = () => {
+    setTask(null);
+    setView('home');
+  };
+  const review = (runId?: string) => {
+    setTask(null);
+    setReviewRun(runId);
+    setView('review');
+  };
 
   useEffect(() => {
     api.setup().then(setStatus, (err: unknown) => setError(errorText(err)));
@@ -36,7 +50,11 @@ export function App() {
                 key={v}
                 type="button"
                 aria-current={view === v ? 'page' : undefined}
-                onClick={() => setView(v)}
+                onClick={() => {
+                  setTask(null);
+                  setReviewRun(undefined);
+                  setView(v);
+                }}
                 className={`rounded-md px-3 py-1.5 capitalize ${view === v ? 'bg-slate-900 text-white' : 'hover:bg-slate-200'}`}
               >
                 {v}
@@ -50,13 +68,22 @@ export function App() {
         <ErrorNote error={error} />
         {!status && !error && <p role="status">Loading…</p>}
         {status && !status.completed && <Wizard status={status} onComplete={setStatus} />}
-        {status?.completed && view === 'home' && (
+        {status?.completed && view === 'home' && !task && (
           <section className="space-y-4">
             <h2 className="text-lg font-semibold">What do you want to do?</h2>
-            <TaskPicker onPick={() => undefined} />
+            <TaskPicker onPick={(t) => setTask(t.id)} />
           </section>
         )}
-        {status?.completed && view === 'review' && <ReviewScreen />}
+        {status?.completed && view === 'home' && task === 'my_job_list' && (
+          <MyJobList onDone={review} onBack={home} />
+        )}
+        {status?.completed && view === 'home' && task === 'rank_list' && <RankList onBack={home} />}
+        {status?.completed && view === 'home' && task === 'tailor_one' && (
+          <TailorOne onDone={review} onBack={home} />
+        )}
+        {status?.completed && view === 'review' && (
+          <ReviewScreen {...(reviewRun ? { runId: reviewRun } : {})} />
+        )}
         {status?.completed && view === 'tracker' && <Tracker />}
         {status?.completed && view === 'settings' && (
           <Settings

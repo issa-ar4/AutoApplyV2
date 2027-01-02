@@ -76,7 +76,10 @@ export interface SetupStatus {
 }
 
 /** What the estimator needs to price a task. The UI passes it through unchanged. */
-export type EstimateRequest = { action: { kind: string } } & Record<string, unknown>;
+export type EstimateRequest = { action: { kind: string } & Record<string, unknown> } & Record<
+  string,
+  unknown
+>;
 
 export interface StoredEstimate extends Estimate {
   id: string;
@@ -103,7 +106,7 @@ export type RunStatus = 'pending' | 'running' | 'paused' | 'done' | 'failed' | '
 
 export interface RunView {
   run: { id: string; status: RunStatus; error: string | null; tool: string | null };
-  steps: { id: string; name: string; status: string; error: string | null }[];
+  steps: { id: string; name: string; status: string; error: string | null; output?: unknown }[];
 }
 
 export interface Settings {
@@ -215,6 +218,8 @@ export const api = {
   apply: (id: string) => post<unknown>(`/api/applications/${encodeURIComponent(id)}/apply`),
   fileUrl: (resumeId: string, format: 'pdf' | 'docx') =>
     `/api/tailored/${encodeURIComponent(resumeId)}/file?format=${format}`,
+  jobs: () =>
+    get<{ id: string; company: string; title: string; status: string }[]>('/api/jobs?status=open'),
   deleteAllData: () =>
     post<{ deleted: true; status: SetupStatus }>('/api/data/delete', { confirm: 'DELETE' }),
 };
