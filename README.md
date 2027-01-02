@@ -17,7 +17,10 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - Tailoring: one Sonnet call per job with your master resume as a cached prefix. It returns weighted keywords, a gap analysis, a short strategy, the tailored resume, a change log and the gaps to prepare for. Titles, employers and dates are copied from your master, and every bullet cites the master lines it came from. A fabrication check flags any number, employer, degree, certification or skill your master doesn't support, and Apply stays blocked until you accept or fix each flagged line.
 - Rendering: each tailored resume becomes a PDF (through headless Chromium) and a DOCX from one ATS-safe template: one column, standard headings, real text, no tables or images. It's fitted to one page by dropping the lowest-weighted bullets, with no extra model call, and named `First_Last_Company_Role.pdf`.
 - A local server (`npm start`) on `http://localhost:4317` (or your `PORT`) with an HTTP API for settings, your master resume, estimates, runs, jobs and tailored resumes. Runs are saved as steps, so a restart picks up where it stopped; you can cancel one or watch it live. Paid calls are capped at 4 at once, browser work at 1. It only answers requests addressed to localhost.
-- A placeholder web page (`npm run dev`) that the browser tests load.
+- The setup wizard in your browser: your key (checked with a free call), your master resume (upload, an estimate before it's read, then check and fix what was read), your profile and standard answers (demographic questions default to "Prefer not to say"), your job preferences, and "What do you want to do?".
+- The cost estimate before every paid step: one row per step with the model, calls, tokens and a low–high cost in USD, the total in your second currency, the assumptions, and Run, Change models and Cancel. Batch appears from 10 jobs.
+- Settings: replace or remove your key, the spending cap, your second currency and rate, the model for each step, your profile and preferences, and "Delete all my data".
+- The pipelines and single tools are listed on the home screen and start working in the next steps.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
 ## Requirements
@@ -32,11 +35,10 @@ git clone https://github.com/issa-ar4/AutoApplyV2.git
 cd AutoApplyV2
 npm install
 npm run setup        # installs Playwright's Chromium and creates data/
-cp .env.example .env # then add your ANTHROPIC_API_KEY
-npm run dev          # placeholder UI at http://localhost:5173
+npm start            # opens at http://localhost:4317
 ```
 
-`npm start`, which will run the whole app at http://localhost:4317, arrives with the server in step 10.
+The setup wizard asks for your Anthropic API key, checks it with a free call and saves it to `.env` on your computer. You can also put it in `.env` yourself first (`cp .env.example .env`). For UI work, `npm run dev` serves the UI with hot reload at http://localhost:5173 and sends API calls to the server from `npm start`.
 
 ## Configuration
 
@@ -44,7 +46,7 @@ Settings come from `.env` (gitignored) and environment variables; real environme
 
 | Key                                                             | Needed?  | What it does                                                    |
 | --------------------------------------------------------------- | -------- | --------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`                                             | Required | Your Anthropic API key                                          |
+| `ANTHROPIC_API_KEY`                                             | Required | Your Anthropic API key (the setup wizard can add it)            |
 | `PORT`                                                          | Optional | Port for the local app (default 4317)                           |
 | `DATA_DIR`                                                      | Optional | Folder for the database, uploads, PDFs and screenshots (`data`) |
 | `APOLLO_API_KEY`                                                | Optional | Recruiter and hiring-manager lookups                            |
@@ -85,7 +87,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 8. Tailoring and the fabrication check
 - [x] 9. Rendering: ATS template, PDF, DOCX, one-page fit
 - [x] 10. Server and runner
-- [ ] 11. UI part 1: setup wizard, estimate dialog, settings
+- [x] 11. UI part 1: setup wizard, estimate dialog, settings
 - [ ] 12. UI part 2: review cards and tracker
 - [ ] 13. Pipeline 2: my job list
 - [ ] 14. Pipeline 3: target companies

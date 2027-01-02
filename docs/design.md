@@ -169,6 +169,18 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Which estimate pays.** A run names its confirmed estimate, and the server checks the estimate's action matches the tool (`read_resume`, `rank_list`, `tailor_one`) before it starts. Every model call in that run, posting extraction included, is charged against that estimate's cap. This settles the step 6 question.
 - **The stored request stays local.** A run keeps its estimate request (with resume and posting text) so a resume can re-check the cap, but the API leaves it out of run responses.
 
+## UI part 1 (step 11)
+
+- **React, Vite and Tailwind.** Tailwind 4 through its Vite plugin, no config file. No router or state library: the app has a setup wizard, a home screen and settings, and one `view` state covers them.
+- **The server starts without a key.** `npm start` reads the config with the key optional, so the wizard can ask for it. The model client and token counter follow a `KeyStore`, so a key typed into the wizard works at once with no restart. Any paid call before a key exists answers 409 `key_required`.
+- **Key check.** The wizard's key is checked by listing one model, a free call, before it's saved. The key is written to `.env` (replacing only its own line) with mode 600. The API answers only with the last 4 characters.
+- **Every paid action goes through `PaidTask`.** It asks for the estimate, shows the estimate dialog, and only on Run confirms the estimate and starts the run with its ID, then follows the run over server-sent events (or by asking every 2 s if the stream drops). Cancel before Run spends nothing. A paused or failed run says so in plain words.
+- **Estimate dialog.** The spec's table: step, model, calls, input and output tokens, web searches and Apollo credits (shown only when the task uses them), and a low–high cost in USD. Under it the total, the second currency and the assumptions. "Change models" offers only the steps in this estimate, saves the choice to settings and asks for a fresh estimate. The Batch option appears from 10 jobs.
+- **Profile.** `profileSchema` in core: contact details (suggested from the master resume until saved), work authorization and sponsorship, salary expectation, notice period, demographic answers (default "Prefer not to say" for every question, and a blank answer still gets it) and standard answers. Setup counts it as done once it has a name and an email.
+- **Resume fixes.** The review shows the reader's warnings, then the contact details, summary and bullets as editable fields; each change is saved as one resume edit when the field loses focus. Entries and skills are shown but not edited here.
+- **Delete all my data.** Empties every table and removes the app's folders under `DATA_DIR` (uploads, renders, screenshots, drafts). The request body must be `{ "confirm": "DELETE" }` and the UI asks the user to type it. It refuses while a run is working.
+- **Tests.** Component tests run in jsdom with Testing Library against a fake server (`packages/web/src/test/fake-server.ts`). The browser test (`e2e/setup.spec.ts`) walks the whole wizard against the built UI with every `/api` call answered by Playwright's router, so it needs no key.
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
@@ -190,3 +202,6 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Name and contact line.** The contact line shows email, phone, location and every link from the master. There's no per-job choice of which links to show yet.
 - **Run tools so far (step 10).** The API runs three tools now: read resume, rank a list and tailor one job. Find jobs, target companies, answer a form and find a recruiter come with their own steps (11 to 15). The simplest option was to add each tool's plan with its step rather than stub them now.
 - **No auth on the local API (step 10).** The server binds to 127.0.0.1 and refuses other hosts and cross-site writes, which covers a single-user local app. A per-launch token would also stop other programs on the same machine; I left that out as more than the spec asks.
+- **Tasks on the home screen (step 11).** "What do you want to do?" lists the three pipelines and six single tools, each marked "Coming in a later update" until its step (13 to 19) makes it work; Finish setup takes the user home. The simplest honest option was to show the full list now rather than hide it.
+- **Delete all my data keeps the key (step 11).** The key lives in `.env`, not in the data folder, so the button leaves it and says so; settings has its own Remove key button.
+- **Default salary currency (step 11).** A new salary expectation or minimum starts in USD, the currency the app bills in; the user changes it in the field next to it.
