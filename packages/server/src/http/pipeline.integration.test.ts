@@ -144,6 +144,33 @@ describe('pipeline 2: my job list', () => {
     expect(cards[0]).toMatchObject({ tailored: null, applyBlockedBy: 'no_resume' });
   });
 
+  it('prices the master resume exactly, and asks again if it changes before Run', async () => {
+    t = await harness({}, { fake: model() });
+    await t.readResume();
+    const input = { pasted: [NORTHWIND], tailor: true };
+    const request = {
+      action: { kind: 'my_job_list', postings: 1, tailor: true },
+      postingTexts: input.pasted,
+      inputs: input,
+    };
+    const estimateId = await t.confirmed(request);
+    const estimate = (await t.api('POST', '/api/estimates', request)).body as unknown as {
+      assumptions: string[];
+    };
+    expect(estimate.assumptions.join(' ')).not.toContain('No master resume yet');
+    await t.api('POST', '/api/resume/edits', {
+      op: 'set_summary',
+      summary: 'Changed after the estimate.',
+    });
+    const res = await t.api('POST', '/api/runs', {
+      tool: 'my_job_list',
+      input,
+      estimateId,
+      request,
+    });
+    expect(res).toMatchObject({ status: 409, body: { reason: 'inputs_changed' } });
+  });
+
   it('refuses more than 100 jobs and an empty list', async () => {
     t = await harness({}, { fake: model() });
     const tooMany = { pasted: Array.from({ length: 101 }, (_, i) => `Job ${i}`) };

@@ -8,6 +8,7 @@ import {
   MODELS,
   maskSecret,
   ResumeEditError,
+  resumeToText,
   TailoredEditError,
 } from '@autoapply/core';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
@@ -212,8 +213,21 @@ export function buildApp(options: AppOptions): FastifyInstance {
   app.post('/api/resume/edits', (req) => s.resumes.applyEdit(req.body));
 
   // ---------------------------------------------------------------- estimates
+  /**
+   * Tasks after setup price the master resume exactly, so the server adds its
+   * text. It does the same when the run starts, so a resume edited in between
+   * changes the inputs and asks for a fresh estimate.
+   */
+  const withResume = (request: EstimateRequest): EstimateRequest => {
+    if (request.resumeText || request.action.kind === 'read_resume') return request;
+    try {
+      return { ...request, resumeText: resumeToText(s.resumes.get().resume, { ids: true }) };
+    } catch {
+      return request;
+    }
+  };
   app.post('/api/estimates', async (req) =>
-    s.estimates.estimate(estimateRequestSchema.parse(req.body) as EstimateRequest),
+    s.estimates.estimate(withResume(estimateRequestSchema.parse(req.body) as EstimateRequest)),
   );
   app.post('/api/estimates/:id/confirm', (req) =>
     s.estimates.confirm(idParams.parse(req.params).id),
@@ -230,7 +244,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
         },
       );
     }
-    const request = body.request as EstimateRequest;
+    const request = withResume(body.request as EstimateRequest);
     // A bad input is a 400 before the estimate is even looked at.
     const steps = toolSteps(body.tool, body.input);
     s.estimates.requireConfirmed(body.estimateId, request);
