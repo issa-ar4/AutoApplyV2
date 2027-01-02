@@ -28,6 +28,16 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+/**
+ * What `npm start` accepts: the same settings, with the Anthropic key optional so
+ * the setup wizard can ask for it. Every call that spends money still needs it.
+ */
+export const startupEnvSchema = envSchema.extend({
+  ANTHROPIC_API_KEY: z.preprocess(blankToUndefined, z.string().trim().optional()),
+});
+
+export type StartupEnv = z.infer<typeof startupEnvSchema>;
+
 /** Names of every key the app reads. `.env.example` must list each one. */
 export const ENV_KEYS = Object.keys(envSchema.shape) as (keyof Env)[];
 
@@ -51,8 +61,17 @@ export class ConfigError extends Error {
  * Validates raw environment values. Error messages name the key and the problem,
  * never the value, so a mistyped key can't end up in a log.
  */
-export function parseEnv(raw: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(raw);
+export function parseEnv(raw: Record<string, string | undefined>): Env;
+export function parseEnv(
+  raw: Record<string, string | undefined>,
+  options: { requireKey: false },
+): StartupEnv;
+export function parseEnv(
+  raw: Record<string, string | undefined>,
+  options: { requireKey?: boolean } = {},
+): Env | StartupEnv {
+  const schema = options.requireKey === false ? startupEnvSchema : envSchema;
+  const result = schema.safeParse(raw);
   if (result.success) return result.data;
   const issues = result.error.issues.map((issue) => {
     const key = issue.path.join('.') || 'config';

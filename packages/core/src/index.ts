@@ -7,7 +7,9 @@ export {
   maskSecret,
   parseEnv,
   smtpConfigured,
+  startupEnvSchema,
   type Env,
+  type StartupEnv,
 } from './config/env.ts';
 export * from './config/prices.ts';
 export * from './config/models.ts';
@@ -20,3 +22,4 @@ export * from './config/ranking.ts';
 export * from './rank/index.ts';
 export * from './tailor/index.ts';
 export * from './render/index.ts';
+export * from './profile/index.ts';

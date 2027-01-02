@@ -10,6 +10,9 @@ import {
 import { HostRateLimiter, PoliteHttp, USER_AGENT } from './jobs/http.ts';
 import { PlaywrightRenderer, type PageRenderer } from './jobs/render.ts';
 import { PostingService } from './jobs/service.ts';
+import { AnthropicKeyChecker, type KeyChecker } from './keys/check.ts';
+import { KeyedLlmClient, KeyedTokenCounter } from './keys/clients.ts';
+import { KeyStore } from './keys/store.ts';
 import { AnthropicLlmClient } from './llm/anthropic.ts';
 import { LlmGateway } from './llm/gateway.ts';
 import type { LlmClient } from './llm/types.ts';
@@ -18,6 +21,7 @@ import { RankService } from './rank/service.ts';
 import { PlaywrightPdfEngine, type PdfEngine } from './render/pdf.ts';
 import { RenderService } from './render/service.ts';
 import { ResumeService } from './resume/service.ts';
+import { SetupService } from './setup/service.ts';
 import { RunEvents } from './runs/events.ts';
 import { ServiceLimits } from './runs/limiter.ts';
 import { TailorService } from './tailor/service.ts';
@@ -33,6 +37,8 @@ export interface Services {
   rank: RankService;
   tailor: TailorService;
   render: RenderService;
+  setup: SetupService;
+  keys: KeyStore;
   events: RunEvents;
   limits: ServiceLimits;
   close(): Promise<void>;
@@ -41,8 +47,13 @@ export interface Services {
 export interface ServiceOptions {
   db: Db;
   dataDir: string;
-  /** Real clients are built from the key; tests pass fakes instead. */
+  /**
+   * Where the Anthropic key lives. Real clients follow it, so a key typed into
+   * the wizard works at once. `apiKey` alone makes an in-memory store.
+   */
+  keys?: KeyStore;
   apiKey?: string;
+  checker?: KeyChecker;
   llm?: LlmClient;
   counter?: TokenCounter;
   http?: PoliteHttp;
@@ -63,14 +74,13 @@ export function promptTexts(): Partial<Record<LlmStep, string>> {
 
 export function createServices(options: ServiceOptions): Services {
   const { db, dataDir } = options;
-  const need = (what: string) => {
-    if (!options.apiKey) throw new Error(`Building the real ${what} needs ANTHROPIC_API_KEY.`);
-    return options.apiKey;
-  };
-  const llm = options.llm ?? new AnthropicLlmClient({ apiKey: need('model client') });
+  const keys = options.keys ?? new KeyStore({ key: options.apiKey });
+  const llm =
+    options.llm ?? new KeyedLlmClient(keys, (apiKey) => new AnthropicLlmClient({ apiKey }));
   const counter = new CachedTokenCounter(
     db,
-    options.counter ?? new AnthropicTokenCounter({ apiKey: need('token counter') }),
+    options.counter ??
+      new KeyedTokenCounter(keys, (apiKey) => new AnthropicTokenCounter({ apiKey })),
   );
   const estimates = new EstimateService({ db, counter, promptText: promptTexts() });
   const gateway = new LlmGateway({
@@ -94,6 +104,13 @@ export function createServices(options: ServiceOptions): Services {
     rank: new RankService({ db, gateway, estimates, now }),
     tailor: new TailorService({ db, gateway, estimates }),
     render: new RenderService({ db, dataDir, engine: pdf, now }),
+    setup: new SetupService({
+      db,
+      dataDir,
+      keys,
+      checker: options.checker ?? new AnthropicKeyChecker(),
+    }),
+    keys,
     events: new RunEvents(),
     limits: new ServiceLimits(),
     async close() {

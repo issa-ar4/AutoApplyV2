@@ -49,6 +49,7 @@ beforeEach(async () => {
     db: h.db,
     dataDir,
     llm: fake,
+    apiKey: 'sk-ant-test-abcd1234',
     counter: new FakeTokenCounter(() => 1000),
     http: new PoliteHttp({
       fetch: fakeWeb({}).fetch,
@@ -64,7 +65,7 @@ beforeEach(async () => {
     limits: services.limits,
     events: services.events,
   });
-  app = buildApp({ services, runner, apiKey: 'sk-ant-test-abcd1234' });
+  app = buildApp({ services, runner });
   await app.ready();
 });
 afterEach(async () => {

@@ -94,3 +94,12 @@ describe('helpers', () => {
     expect(maskSecret(undefined)).toBe('(not set)');
   });
 });
+
+describe('startup config', () => {
+  it('lets the server start without a key so the wizard can ask for one', () => {
+    const env = parseEnv({ ANTHROPIC_API_KEY: '  ' }, { requireKey: false });
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.PORT).toBe(4317);
+    expect(() => parseEnv({ ANTHROPIC_API_KEY: '  ' })).toThrow('ANTHROPIC_API_KEY');
+  });
+});

@@ -1,9 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ConfigError } from '@autoapply/core';
-import { loadConfig } from './config.ts';
+import { envFilePath, loadConfig } from './config.ts';
 import { openDataDirDatabase } from './db/client.ts';
 import { buildApp } from './http/app.ts';
+import { KeyStore } from './keys/store.ts';
 import { Runner } from './runs/runner.ts';
 import { stepHandlers } from './runs/steps.ts';
 import { createServices } from './services.ts';
@@ -15,7 +16,8 @@ import { createServices } from './services.ts';
 async function main(): Promise<void> {
   let config;
   try {
-    config = loadConfig();
+    // The key is optional here: without one, the setup wizard asks for it.
+    config = loadConfig({ requireKey: false });
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error(error.message);
@@ -26,7 +28,8 @@ async function main(): Promise<void> {
   const dataDir = resolve(config.DATA_DIR);
   mkdirSync(dataDir, { recursive: true });
   const handle = openDataDirDatabase(dataDir);
-  const services = createServices({ db: handle.db, dataDir, apiKey: config.ANTHROPIC_API_KEY });
+  const keys = new KeyStore({ key: config.ANTHROPIC_API_KEY, envFile: envFilePath() });
+  const services = createServices({ db: handle.db, dataDir, keys });
   const runner = new Runner({
     db: handle.db,
     handlers: stepHandlers(services),
@@ -36,7 +39,6 @@ async function main(): Promise<void> {
   const app = buildApp({
     services,
     runner,
-    apiKey: config.ANTHROPIC_API_KEY,
     webDist: resolve(import.meta.dirname, '../../web/dist'),
     logger: true,
   });

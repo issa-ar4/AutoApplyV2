@@ -1,7 +1,15 @@
 import { createReadStream, existsSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
-import { APP_VERSION, maskSecret, ResumeEditError, TailoredEditError } from '@autoapply/core';
+import {
+  APP_VERSION,
+  LLM_STEP_NAMES,
+  LLM_STEPS,
+  MODELS,
+  maskSecret,
+  ResumeEditError,
+  TailoredEditError,
+} from '@autoapply/core';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { z, ZodError } from 'zod';
 import { getResume, listJobs } from '../db/repos/jobs.ts';
@@ -15,6 +23,7 @@ import {
   SETTINGS_KEYS,
   type EstimateRequest,
 } from '../estimate/service.ts';
+import { MissingKeyError } from '../keys/store.ts';
 import { RenderError } from '../render/service.ts';
 import { ResumeFileError, MAX_RESUME_BYTES } from '../resume/read.ts';
 import { ResumeNotFoundError } from '../resume/service.ts';
@@ -34,8 +43,6 @@ import {
 export interface AppOptions {
   services: Services;
   runner: Runner;
-  /** The key, only to show its last 4 characters in settings. */
-  apiKey?: string;
   /** The built web UI. Served when it exists. */
   webDist?: string;
   logger?: boolean;
@@ -61,6 +68,9 @@ function sendError(reply: FastifyReply, error: unknown) {
     return reply
       .code(409)
       .send({ error: 'estimate_required', reason: error.reason, message: error.message });
+  }
+  if (error instanceof MissingKeyError) {
+    return reply.code(409).send({ error: 'key_required', message: error.message });
   }
   if (error instanceof ResumeNotFoundError) {
     return reply.code(404).send({ error: 'not_found', message: error.message });
@@ -123,8 +133,53 @@ export function buildApp(options: AppOptions): FastifyInstance {
     budget: s.estimates.budgetSetting(),
     currency: s.estimates.secondCurrency(),
     models: s.estimates.modelOverrides(),
-    anthropicKey: options.apiKey ? maskSecret(options.apiKey) : null,
+    anthropicKey: s.keys.get() ? maskSecret(s.keys.get()) : null,
   }));
+
+  /** What "Change models" offers: each step's default and the user's choice. */
+  app.get('/api/models', () => ({
+    models: Object.values(MODELS).map(({ id, label }) => ({ id, label })),
+    steps: LLM_STEP_NAMES.map((step) => ({
+      step,
+      default: LLM_STEPS[step].model,
+      current: s.estimates.modelOverrides()[step] ?? LLM_STEPS[step].model,
+    })),
+  }));
+
+  // ---------------------------------------------------------------- first-run setup
+  app.get('/api/setup', () => s.setup.status());
+
+  /** Step 1: check the key with a free call, then save it to .env. */
+  app.post('/api/setup/key', async (req, reply) => {
+    const { key } = z.object({ key: z.string().trim().min(1).max(500) }).parse(req.body);
+    const result = await s.setup.saveKey(key);
+    if (!result.ok) {
+      return reply
+        .code(400)
+        .send({ error: 'key_rejected', reason: result.reason, message: result.message });
+    }
+    return { ok: true, status: s.setup.status() };
+  });
+  app.delete('/api/settings/key', () => {
+    s.setup.removeKey();
+    return s.setup.status();
+  });
+
+  app.get('/api/profile', () => s.setup.profile());
+  app.put('/api/profile', (req) => s.setup.saveProfile(req.body));
+  app.get('/api/preferences', () => s.setup.preferences());
+  app.put('/api/preferences', (req) => s.setup.savePreferences(req.body));
+  app.post('/api/setup/complete', () => s.setup.complete());
+
+  /** Settings' "Delete all my data". The body has to say so, so a stray request can't do it. */
+  app.post('/api/data/delete', (req, reply) => {
+    z.object({ confirm: z.literal('DELETE') }).parse(req.body);
+    if (runner.activeCount() > 0) {
+      return reply.code(409).send({ error: 'conflict', message: 'Cancel the running task first.' });
+    }
+    s.setup.deleteAllData();
+    return { deleted: true, status: s.setup.status() };
+  });
 
   const settingSchemas = {
     budget: budgetSettingSchema,

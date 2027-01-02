@@ -114,6 +114,11 @@ export class Runner {
     return resumed;
   }
 
+  /** How many runs are working right now. */
+  activeCount(): number {
+    return this.active.size;
+  }
+
   /** Waits for every active run to settle. For tests and shutdown. */
   async idle(): Promise<void> {
     await Promise.all([...this.active.values()].map((a) => a.done));
