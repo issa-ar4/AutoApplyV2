@@ -30,6 +30,7 @@ import {
 import type { JsonObject } from '../db/schema.ts';
 import type { EstimateRequest, EstimateService } from '../estimate/service.ts';
 import type { LlmGateway } from '../llm/gateway.ts';
+import type { BatchClient } from '../llm/types.ts';
 import { loadPrompt } from '../prompts.ts';
 
 /** What a tailored resume row holds in its `data` column. */
@@ -121,22 +122,96 @@ export class TailorService {
     options: { estimateId: string; request: EstimateRequest; runId?: string },
   ): Promise<TailoredView> {
     this.estimates.requireConfirmed(options.estimateId, options.request);
+    const prepared = this.prepare(jobId, options);
+    const result = await this.gateway.structured(prepared.call);
+    return this.finish(prepared, result.data);
+  }
+
+  /**
+   * Batch: every job's call goes to the Message Batches API at half price. The
+   * whole batch is checked against the cap before it's sent. Returns the batch ID
+   * to collect later; results can take up to 24 hours.
+   */
+  async submitBatch(
+    jobIds: string[],
+    options: { estimateId: string; request: EstimateRequest; runId?: string },
+    batch: BatchClient,
+  ): Promise<{ batchId: string }> {
+    this.estimates.requireConfirmed(options.estimateId, options.request);
+    const prepared = jobIds.map((id) => this.prepare(id, options));
+    const first = prepared[0];
+    if (!first) throw new TailorError('There are no jobs to tailor for.');
+    const guard = first.call.budget;
+    this.gateway.checkBatchBudget({
+      ...first.call,
+      ...(guard
+        ? { budget: { ...guard, callHighMicros: guard.callHighMicros * prepared.length } }
+        : {}),
+    });
+    const { id } = await batch.create(
+      prepared.map((p) => ({
+        customId: p.job.id,
+        request: this.gateway.structuredRequest(p.call),
+      })),
+    );
+    return { batchId: id };
+  }
+
+  /** Reads a finished batch: one tailored resume per job that succeeded, and why the rest didn't. */
+  async collectBatch(
+    batchId: string,
+    jobIds: string[],
+    options: { estimateId: string; request: EstimateRequest; runId?: string },
+    batch: BatchClient,
+  ): Promise<{ views: TailoredView[]; failures: { jobId: string; error: string }[] }> {
+    const results = new Map((await batch.results(batchId)).map((r) => [r.customId, r]));
+    const views: TailoredView[] = [];
+    const failures: { jobId: string; error: string }[] = [];
+    for (const jobId of jobIds) {
+      const result = results.get(jobId);
+      if (!result || !result.ok) {
+        failures.push({
+          jobId,
+          error: result?.ok === false ? result.error : 'No result came back for this job.',
+        });
+        continue;
+      }
+      try {
+        const prepared = this.prepare(jobId, options);
+        const request = this.gateway.structuredRequest(prepared.call);
+        const done = await this.gateway.finishBatchItem(request, result.response, prepared.call);
+        views.push(this.finish(prepared, done.data));
+      } catch (err) {
+        failures.push({ jobId, error: (err as Error).message });
+      }
+    }
+    return { views, failures };
+  }
+
+  private prepare(jobId: string, options: { estimateId: string; runId?: string }) {
     const job = this.job(jobId);
     const posting = jobPostingSchema.parse(job.posting);
     const { row: masterRow, resume: master } = this.master();
-
-    const result = await this.gateway.structured({
-      step: 'tailor',
+    const call = {
+      step: 'tailor' as const,
       system: tailorSystemPrompt(master),
       prompt: tailorPrompt(posting),
       schema: tailorOutputSchema,
       budget: this.estimates.guardFor(options.estimateId, 'tailor'),
       ...(options.runId ? { runId: options.runId } : {}),
-    });
-    const terms = watchTerms(result.data, posting);
+    };
+    return { job, posting, masterRow, master, call };
+  }
+
+  private finish(
+    prepared: { job: JobRow; posting: JobPosting; masterRow: ResumeRow; master: MasterResume },
+    data: TailorOutput,
+  ): TailoredView {
+    const { job, posting, masterRow, master } = prepared;
+    const terms = watchTerms(data, posting);
     const record: TailoredRecord = {
-      ...result.data,
-      flags: checkTailored(result.data.resume, master, terms),
+      ...data,
+      flags: checkTailored(data.resume, master, terms),
       watchTerms: terms,
     };
     const row = createResume(this.db, {

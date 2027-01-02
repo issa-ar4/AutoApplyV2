@@ -1,6 +1,14 @@
 import { ZERO_USAGE, type CallUsage } from '@autoapply/core';
 import { LlmApiError } from './errors.ts';
-import type { LlmClient, LlmRequest, LlmResponse, LlmStopReason } from './types.ts';
+import type {
+  BatchClient,
+  BatchItemResult,
+  BatchRequest,
+  LlmClient,
+  LlmRequest,
+  LlmResponse,
+  LlmStopReason,
+} from './types.ts';
 
 export type FakeReply =
   | {
@@ -61,5 +69,60 @@ export class FakeLlmClient implements LlmClient {
       content: [],
       usage: { ...ZERO_USAGE, inputTokens: 100, outputTokens: 50, ...reply.usage },
     });
+  }
+}
+
+/**
+ * A Message Batches stand-in. Each request is answered by the fake model client
+ * when results are read; `pollsUntilEnded` sets how many checks say "still working".
+ */
+export class FakeBatchClient implements BatchClient {
+  readonly batches = new Map<
+    string,
+    { requests: BatchRequest[]; polls: number; cancelled: boolean }
+  >();
+  private readonly llm: FakeLlmClient;
+  private readonly pollsUntilEnded: number;
+
+  constructor(llm: FakeLlmClient, options: { pollsUntilEnded?: number } = {}) {
+    this.llm = llm;
+    this.pollsUntilEnded = options.pollsUntilEnded ?? 1;
+  }
+
+  create(requests: BatchRequest[]): Promise<{ id: string }> {
+    const id = `msgbatch_fake_${this.batches.size + 1}`;
+    this.batches.set(id, { requests: structuredClone(requests), polls: 0, cancelled: false });
+    return Promise.resolve({ id });
+  }
+
+  retrieve(id: string): Promise<{ ended: boolean }> {
+    const batch = this.batches.get(id);
+    if (!batch) return Promise.reject(new Error(`No batch ${id}`));
+    batch.polls++;
+    return Promise.resolve({ ended: batch.cancelled || batch.polls >= this.pollsUntilEnded });
+  }
+
+  async results(id: string): Promise<BatchItemResult[]> {
+    const batch = this.batches.get(id);
+    if (!batch) throw new Error(`No batch ${id}`);
+    const out: BatchItemResult[] = [];
+    for (const r of batch.requests) {
+      if (batch.cancelled) {
+        out.push({ customId: r.customId, ok: false, error: 'The batch request canceled.' });
+        continue;
+      }
+      try {
+        out.push({ customId: r.customId, ok: true, response: await this.llm.send(r.request) });
+      } catch (err) {
+        out.push({ customId: r.customId, ok: false, error: (err as Error).message });
+      }
+    }
+    return out;
+  }
+
+  cancel(id: string): Promise<void> {
+    const batch = this.batches.get(id);
+    if (batch) batch.cancelled = true;
+    return Promise.resolve();
   }
 }

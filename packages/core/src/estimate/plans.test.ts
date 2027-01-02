@@ -82,6 +82,12 @@ describe('planFor', () => {
   it('prices the single tools', () => {
     expect(calls(planFor({ kind: 'read_resume' }, ctx()))).toEqual({ resume_extract: 1 });
     expect(calls(planFor({ kind: 'tailor_one' }, ctx()))).toEqual({ tailor: 1, form_answers: 1 });
+    // A job given as a link or pasted text is read first.
+    expect(calls(planFor({ kind: 'tailor_one', readPosting: true }, ctx()))).toEqual({
+      posting_extract: 1,
+      tailor: 1,
+      form_answers: 1,
+    });
     expect(calls(planFor({ kind: 'answer_form' }, ctx()))).toEqual({ form_answers: 1 });
     expect(calls(planFor({ kind: 'rank_list', postings: 3 }, ctx()))).toEqual({
       posting_extract: 3,

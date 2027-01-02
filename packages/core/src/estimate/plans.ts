@@ -13,7 +13,8 @@ export type EstimateAction =
   | { kind: 'my_job_list'; postings: number; tailor: boolean }
   | { kind: 'target_companies'; companies: number; x: number; tailor: boolean }
   | { kind: 'rank_list'; postings: number }
-  | { kind: 'tailor_one' }
+  /** `readPosting` when the job is a link or pasted posting still to read. */
+  | { kind: 'tailor_one'; readPosting?: boolean }
   | { kind: 'answer_form' }
   | { kind: 'find_recruiter'; jobs: number };
 
@@ -265,7 +266,11 @@ export function planFor(action: EstimateAction, ctx: PlanContext): Plan {
     }
     case 'tailor_one': {
       postingAssumption(1, ctx.knownPostingTokens.length, assumptions);
-      steps = jobSteps(ctx, { extract: 0, rank: 0, tailor: 1 }, assumptions);
+      steps = jobSteps(
+        ctx,
+        { extract: action.readPosting ? 1 : 0, rank: 0, tailor: 1 },
+        assumptions,
+      );
       break;
     }
     case 'answer_form': {

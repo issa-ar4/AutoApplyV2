@@ -1,6 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { kindForStatus, LlmApiError, parseRetryAfter } from './errors.ts';
-import type { LlmClient, LlmRequest, LlmResponse } from './types.ts';
+import type {
+  BatchClient,
+  BatchItemResult,
+  BatchRequest,
+  LlmClient,
+  LlmRequest,
+  LlmResponse,
+} from './types.ts';
 
 export interface AnthropicClientOptions {
   apiKey: string;
@@ -28,30 +35,100 @@ export class AnthropicLlmClient implements LlmClient {
   }
 
   async send(request: LlmRequest): Promise<LlmResponse> {
-    const params: Anthropic.MessageCreateParamsNonStreaming = {
-      model: request.model,
-      max_tokens: request.maxTokens,
-      system: [
-        {
-          type: 'text',
-          text: request.system,
-          ...(request.cacheSystem ? { cache_control: { type: 'ephemeral' as const } } : {}),
-        },
-      ],
-      messages: request.messages,
-    };
-    if (request.jsonSchema) {
-      params.output_config = { format: { type: 'json_schema', schema: request.jsonSchema } };
-    }
-    if (request.tools?.length) params.tools = request.tools;
-
     let message: Anthropic.Message;
     try {
-      message = await this.client.messages.create(params);
+      message = await this.client.messages.create(toParams(request));
     } catch (err) {
       throw toLlmError(err);
     }
     return toLlmResponse(message);
+  }
+}
+
+/** The SDK's request body for one of our requests. */
+export function toParams(request: LlmRequest): Anthropic.MessageCreateParamsNonStreaming {
+  const params: Anthropic.MessageCreateParamsNonStreaming = {
+    model: request.model,
+    max_tokens: request.maxTokens,
+    system: [
+      {
+        type: 'text',
+        text: request.system,
+        ...(request.cacheSystem ? { cache_control: { type: 'ephemeral' as const } } : {}),
+      },
+    ],
+    messages: request.messages,
+  };
+  if (request.jsonSchema) {
+    params.output_config = { format: { type: 'json_schema', schema: request.jsonSchema } };
+  }
+  if (request.tools?.length) params.tools = request.tools;
+  return params;
+}
+
+/** The real Message Batches client. */
+export class AnthropicBatchClient implements BatchClient {
+  private readonly client: Anthropic;
+
+  constructor(options: AnthropicClientOptions) {
+    this.client = new Anthropic({
+      apiKey: options.apiKey,
+      maxRetries: 2,
+      ...(options.baseURL ? { baseURL: options.baseURL } : {}),
+      ...(options.fetch ? { fetch: options.fetch } : {}),
+    });
+  }
+
+  async create(requests: BatchRequest[]): Promise<{ id: string }> {
+    try {
+      const batch = await this.client.messages.batches.create({
+        requests: requests.map((r) => ({ custom_id: r.customId, params: toParams(r.request) })),
+      });
+      return { id: batch.id };
+    } catch (err) {
+      throw toLlmError(err);
+    }
+  }
+
+  async retrieve(id: string): Promise<{ ended: boolean }> {
+    try {
+      const batch = await this.client.messages.batches.retrieve(id);
+      return { ended: batch.processing_status === 'ended' };
+    } catch (err) {
+      throw toLlmError(err);
+    }
+  }
+
+  async results(id: string): Promise<BatchItemResult[]> {
+    const out: BatchItemResult[] = [];
+    try {
+      for await (const item of await this.client.messages.batches.results(id)) {
+        if (item.result.type === 'succeeded') {
+          out.push({
+            customId: item.custom_id,
+            ok: true,
+            response: toLlmResponse(item.result.message),
+          });
+        } else {
+          out.push({
+            customId: item.custom_id,
+            ok: false,
+            error: `The batch request ${item.result.type}.`,
+          });
+        }
+      }
+    } catch (err) {
+      throw toLlmError(err);
+    }
+    return out;
+  }
+
+  async cancel(id: string): Promise<void> {
+    try {
+      await this.client.messages.batches.cancel(id);
+    } catch (err) {
+      throw toLlmError(err);
+    }
   }
 }
 

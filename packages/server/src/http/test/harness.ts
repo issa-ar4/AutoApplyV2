@@ -15,7 +15,7 @@ import { FakeLlmClient } from '../../llm/fake.ts';
 import type { PdfEngine } from '../../render/pdf.ts';
 import { Runner } from '../../runs/runner.ts';
 import { stepHandlers } from '../../runs/steps.ts';
-import { createServices, type Services } from '../../services.ts';
+import { createServices, type ServiceOptions, type Services } from '../../services.ts';
 import { buildApp } from '../app.ts';
 
 const fixtures = new URL('../../../../../tests/fixtures/', import.meta.url);
@@ -51,10 +51,15 @@ export interface Harness {
 }
 
 /** The whole local app in-process: fake model, fake web, real database and routes. */
-export async function harness(web: Record<string, unknown> = {}): Promise<Harness> {
+export async function harness(
+  web: Record<string, unknown> = {},
+  overrides: Partial<Pick<ServiceOptions, 'batch' | 'batchPollMs' | 'sleep'>> & {
+    fake?: FakeLlmClient;
+  } = {},
+): Promise<Harness> {
   const h = memoryDb();
   const dataDir = mkdtempSync(join(tmpdir(), 'autoapply-app-'));
-  const fake = new FakeLlmClient();
+  const fake = overrides.fake ?? new FakeLlmClient();
   const services = createServices({
     db: h.db,
     dataDir,
@@ -70,7 +75,9 @@ export async function harness(web: Record<string, unknown> = {}): Promise<Harnes
       close: () => Promise.resolve(),
     },
     pdf: onePagePdf,
-    sleep: () => Promise.resolve(),
+    sleep: overrides.sleep ?? (() => Promise.resolve()),
+    ...(overrides.batch ? { batch: overrides.batch } : {}),
+    ...(overrides.batchPollMs !== undefined ? { batchPollMs: overrides.batchPollMs } : {}),
   });
   const runner = new Runner({
     db: h.db,

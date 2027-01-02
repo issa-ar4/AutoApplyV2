@@ -11,11 +11,11 @@ import { HostRateLimiter, PoliteHttp, USER_AGENT } from './jobs/http.ts';
 import { PlaywrightRenderer, type PageRenderer } from './jobs/render.ts';
 import { PostingService } from './jobs/service.ts';
 import { AnthropicKeyChecker, type KeyChecker } from './keys/check.ts';
-import { KeyedLlmClient, KeyedTokenCounter } from './keys/clients.ts';
+import { KeyedBatchClient, KeyedLlmClient, KeyedTokenCounter } from './keys/clients.ts';
 import { KeyStore } from './keys/store.ts';
-import { AnthropicLlmClient } from './llm/anthropic.ts';
+import { AnthropicBatchClient, AnthropicLlmClient } from './llm/anthropic.ts';
 import { LlmGateway } from './llm/gateway.ts';
-import type { LlmClient } from './llm/types.ts';
+import type { BatchClient, LlmClient } from './llm/types.ts';
 import { PROMPTS_DIR, loadPrompt } from './prompts.ts';
 import { RankService } from './rank/service.ts';
 import { PlaywrightPdfEngine, type PdfEngine } from './render/pdf.ts';
@@ -32,6 +32,10 @@ export interface Services {
   db: Db;
   dataDir: string;
   gateway: LlmGateway;
+  batch: BatchClient;
+  /** How long a Batch step waits between checks on its results. */
+  batchPollMs: number;
+  sleep: (ms: number) => Promise<void>;
   estimates: EstimateService;
   resumes: ResumeService;
   postings: PostingService;
@@ -57,6 +61,8 @@ export interface ServiceOptions {
   apiKey?: string;
   checker?: KeyChecker;
   llm?: LlmClient;
+  batch?: BatchClient;
+  batchPollMs?: number;
   counter?: TokenCounter;
   http?: PoliteHttp;
   renderer?: PageRenderer;
@@ -79,6 +85,8 @@ export function createServices(options: ServiceOptions): Services {
   const keys = options.keys ?? new KeyStore({ key: options.apiKey });
   const llm =
     options.llm ?? new KeyedLlmClient(keys, (apiKey) => new AnthropicLlmClient({ apiKey }));
+  const batch =
+    options.batch ?? new KeyedBatchClient(keys, (apiKey) => new AnthropicBatchClient({ apiKey }));
   const counter = new CachedTokenCounter(
     db,
     options.counter ??
@@ -102,6 +110,9 @@ export function createServices(options: ServiceOptions): Services {
     db,
     dataDir,
     gateway,
+    batch,
+    batchPollMs: options.batchPollMs ?? 60_000,
+    sleep: options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
     estimates,
     resumes: new ResumeService({ db, gateway, estimates, dataDir }),
     postings: new PostingService({ db, gateway, estimates, http, renderer, now }),

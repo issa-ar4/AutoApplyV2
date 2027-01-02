@@ -16,7 +16,7 @@ export const estimateActionSchema = z.discriminatedUnion('kind', [
     tailor: z.boolean(),
   }),
   z.object({ kind: z.literal('rank_list'), postings: count }),
-  z.object({ kind: z.literal('tailor_one') }),
+  z.object({ kind: z.literal('tailor_one'), readPosting: z.boolean().optional() }),
   z.object({ kind: z.literal('answer_form') }),
   z.object({ kind: z.literal('find_recruiter'), jobs: count }),
 ]);
@@ -44,6 +44,7 @@ export const estimateRequestSchema = z.object({
 /** Which estimate action pays for which tool. */
 export const TOOL_ACTION: Record<ToolName, z.infer<typeof estimateActionSchema>['kind']> = {
   read_resume: 'read_resume',
+  my_job_list: 'my_job_list',
   rank_list: 'rank_list',
   tailor_one: 'tailor_one',
 };

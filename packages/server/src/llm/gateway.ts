@@ -149,17 +149,50 @@ export class LlmGateway {
     options: CallOptions & { schema: S },
   ): Promise<StructuredResult<z.output<S>>> {
     const tally = new Tally();
+    const request = this.structuredRequest(options);
+    const first = await this.send(request, options, tally);
+    return this.completeStructured(request, first, options, tally);
+  }
+
+  /** The request `structured` would send, for a Message Batches call. */
+  structuredRequest<S extends z.ZodType>(options: CallOptions & { schema: S }): LlmRequest {
     const schemaJson = toApiSchema(options.schema);
     const native = this.supportsStructuredOutputs(this.modelFor(options.step));
     // Without structured outputs, the schema goes in the instructions instead.
-    const request = native
+    return native
       ? this.buildRequest(options, schemaJson)
       : this.buildRequest({
           ...options,
           system: `${options.system}\n\nReply with only a JSON value that matches this JSON Schema, and no other text:\n${JSON.stringify(schemaJson)}`,
         });
+  }
 
-    const first = await this.send(request, options, tally);
+  /** Before a batch is sent: would the whole batch's high estimate pass the cap? */
+  checkBatchBudget(options: CallOptions): void {
+    this.checkBudget(options);
+  }
+
+  /**
+   * One result of a batch: recorded at the batch price, then validated like any
+   * structured reply. A reply that needs repair gets one ordinary call at the normal price.
+   */
+  async finishBatchItem<S extends z.ZodType>(
+    request: LlmRequest,
+    response: LlmResponse,
+    options: CallOptions & { schema: S },
+  ): Promise<StructuredResult<z.output<S>>> {
+    const tally = new Tally();
+    tally.requests++;
+    this.record(response, options, tally, { batch: true });
+    return this.completeStructured(request, response, options, tally);
+  }
+
+  private async completeStructured<S extends z.ZodType>(
+    request: LlmRequest,
+    first: LlmResponse,
+    options: CallOptions & { schema: S },
+    tally: Tally,
+  ): Promise<StructuredResult<z.output<S>>> {
     const firstTry = parseReply(first, options.schema, options.step);
     if (firstTry.ok) {
       return { data: firstTry.data, repaired: false, ...tally.result(first.model) };
@@ -226,10 +259,15 @@ export class LlmGateway {
     }
   }
 
-  private record(response: LlmResponse, options: CallOptions, tally: Tally): void {
+  private record(
+    response: LlmResponse,
+    options: CallOptions,
+    tally: Tally,
+    billing: { batch?: boolean } = {},
+  ): void {
     // Bill at the model that actually answered; fall back to the requested one.
     const model: ModelId = isModelId(response.model) ? response.model : this.modelFor(options.step);
-    const micros = costMicros(model, response.usage);
+    const micros = costMicros(model, response.usage, billing);
     recordUsage(this.db, {
       runId: options.runId ?? null,
       step: options.step,

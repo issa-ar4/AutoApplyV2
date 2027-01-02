@@ -42,3 +42,25 @@ export interface LlmResponse {
 export interface LlmClient {
   send(request: LlmRequest): Promise<LlmResponse>;
 }
+
+/** One request in a Message Batches call, named so its result can be matched back. */
+export interface BatchRequest {
+  customId: string;
+  request: LlmRequest;
+}
+
+export type BatchItemResult =
+  | { customId: string; ok: true; response: LlmResponse }
+  | { customId: string; ok: false; error: string };
+
+/**
+ * The Message Batches API: half the input and output price, with results that
+ * can take up to 24 hours. Only tailoring uses it, and only when the user picks Batch.
+ */
+export interface BatchClient {
+  create(requests: BatchRequest[]): Promise<{ id: string }>;
+  /** `ended` once every request has a result (or the batch expired). */
+  retrieve(id: string): Promise<{ ended: boolean }>;
+  results(id: string): Promise<BatchItemResult[]>;
+  cancel(id: string): Promise<void>;
+}

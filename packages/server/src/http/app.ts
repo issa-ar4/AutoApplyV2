@@ -231,8 +231,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
       );
     }
     const request = body.request as EstimateRequest;
-    s.estimates.requireConfirmed(body.estimateId, request);
+    // A bad input is a 400 before the estimate is even looked at.
     const steps = toolSteps(body.tool, body.input);
+    s.estimates.requireConfirmed(body.estimateId, request);
     const created = createRun(
       s.db,
       {
