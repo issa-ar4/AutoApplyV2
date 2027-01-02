@@ -18,10 +18,12 @@ export class FakeServer {
     const method = init?.method ?? 'GET';
     const raw = init?.body;
     const body = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw;
-    this.calls.push({ method, path: url.pathname, body });
-    const handler = this.routes.get(`${method} ${url.pathname}`);
+    // Routes are written unencoded, the way a person reads them.
+    const path = decodeURIComponent(url.pathname);
+    this.calls.push({ method, path, body });
+    const handler = this.routes.get(`${method} ${path}`);
     if (!handler)
-      return json(404, { error: 'not_found', message: `No fake for ${method} ${url.pathname}` });
+      return json(404, { error: 'not_found', message: `No fake for ${method} ${path}` });
     const out = await handler(body, url);
     if (out && typeof out === 'object' && 'status' in out && typeof out.status === 'number') {
       return json(out.status, (out as { body?: unknown }).body ?? {});

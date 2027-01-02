@@ -1,5 +1,10 @@
 import type {
+  AssembledResume,
+  Breakdown,
   Estimate,
+  FabricationFlag,
+  JobPosting,
+  TailorOutput,
   JobPreferences,
   MasterResume,
   ModelId,
@@ -113,6 +118,51 @@ export interface ModelChoices {
   steps: { step: string; default: ModelId; current: ModelId }[];
 }
 
+export type ApplicationStatus = 'ready' | 'applied' | 'needs_you' | 'skipped' | 'emailed';
+export type ApplyBlock = 'no_resume' | 'flags_open' | 'not_rendered' | 'not_ready' | null;
+
+export interface ReviewCardData {
+  application: {
+    id: string;
+    status: ApplicationStatus;
+    relevance: number | null;
+    openFlags: number;
+    note: string | null;
+    appliedAt: string | null;
+    createdAt: string;
+    runId: string | null;
+  };
+  job: { id: string; url: string; company: string; title: string; posting: JobPosting };
+  breakdown: Breakdown[];
+  tailored: {
+    resumeId: string;
+    resume: AssembledResume;
+    flags: FabricationFlag[];
+    changeLog: TailorOutput['changeLog'];
+    gaps: TailorOutput['gaps'];
+    prepare: TailorOutput['prepare'];
+    strategy: string;
+    render: { fileName: string; pages: number; fits: boolean; dropped: string[] } | null;
+  } | null;
+  formAnswers: { question: string; answer: string }[];
+  applyBlockedBy: ApplyBlock;
+}
+
+export interface TrackerData {
+  counts: Record<ApplicationStatus, number>;
+  rows: {
+    id: string;
+    jobId: string;
+    company: string;
+    title: string;
+    url: string;
+    status: ApplicationStatus;
+    relevance: number | null;
+    appliedAt: string | null;
+    updatedAt: string;
+  }[];
+}
+
 // ---------------------------------------------------------------- calls
 
 export const api = {
@@ -147,6 +197,24 @@ export const api = {
   saveSetting: (key: 'budget' | 'currency' | 'models', value: unknown) =>
     put<unknown>(`/api/settings/${key}`, value),
   models: () => get<ModelChoices>('/api/models'),
+  review: (runId?: string) =>
+    get<ReviewCardData[]>(`/api/review${runId ? `?runId=${encodeURIComponent(runId)}` : ''}`),
+  tracker: (status?: ApplicationStatus) =>
+    get<TrackerData>(`/api/tracker${status ? `?status=${status}` : ''}`),
+  skip: (id: string) => post<ReviewCardData>(`/api/applications/${encodeURIComponent(id)}/skip`),
+  restore: (id: string) =>
+    post<ReviewCardData>(`/api/applications/${encodeURIComponent(id)}/restore`),
+  acceptFlag: (id: string, flagId: string) =>
+    post<ReviewCardData>(
+      `/api/applications/${encodeURIComponent(id)}/flags/${encodeURIComponent(flagId)}/accept`,
+    ),
+  editLine: (id: string, path: string, text: string | null) =>
+    post<ReviewCardData>(`/api/applications/${encodeURIComponent(id)}/lines`, { path, text }),
+  rerender: (id: string) =>
+    post<ReviewCardData>(`/api/applications/${encodeURIComponent(id)}/render`),
+  apply: (id: string) => post<unknown>(`/api/applications/${encodeURIComponent(id)}/apply`),
+  fileUrl: (resumeId: string, format: 'pdf' | 'docx') =>
+    `/api/tailored/${encodeURIComponent(resumeId)}/file?format=${format}`,
   deleteAllData: () =>
     post<{ deleted: true; status: SetupStatus }>('/api/data/delete', { confirm: 'DELETE' }),
 };

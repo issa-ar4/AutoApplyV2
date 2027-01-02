@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react';
 import { api, type SetupStatus } from './api.ts';
 import { TaskPicker } from './components/TaskPicker.tsx';
 import { ErrorNote, errorText } from './components/ui.tsx';
+import { ReviewScreen } from './review/ReviewScreen.tsx';
 import { Settings } from './settings/Settings.tsx';
+import { Tracker } from './tracker/Tracker.tsx';
 import { Wizard } from './wizard/Wizard.tsx';
 
-type View = 'home' | 'settings';
+type View = 'home' | 'review' | 'tracker' | 'settings';
 
 export function App() {
   const [status, setStatus] = useState<SetupStatus | null>(null);
@@ -29,7 +31,7 @@ export function App() {
         </div>
         {status?.completed && (
           <nav className="flex gap-2 text-sm">
-            {(['home', 'settings'] as const).map((v) => (
+            {(['home', 'review', 'tracker', 'settings'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -54,6 +56,8 @@ export function App() {
             <TaskPicker onPick={() => undefined} />
           </section>
         )}
+        {status?.completed && view === 'review' && <ReviewScreen />}
+        {status?.completed && view === 'tracker' && <Tracker />}
         {status?.completed && view === 'settings' && (
           <Settings
             onDataDeleted={(s) => {
