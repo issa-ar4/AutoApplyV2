@@ -13,10 +13,25 @@ const limitMessage = { message: `Up to ${MAX_JOBS} jobs per run.` };
 const hasSome = (v: { links: string[]; pasted: string[] }) => v.links.length + v.pasted.length > 0;
 const someMessage = { message: 'Add at least one job link or pasted posting.' };
 
+/** Company names, one per line in the UI. Duplicates (ignoring case) are dropped. */
+const companyList = z
+  .array(z.string().trim().min(1).max(200))
+  .min(1, 'Name at least one company.')
+  .max(MAX_JOBS, `Up to ${MAX_JOBS} companies per run.`)
+  .transform((names) => {
+    const seen = new Set<string>();
+    return names.filter((n) => {
+      const key = n.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  });
+
 /**
  * Which steps each pipeline and single tool starts with. Steps can append more as
- * they go (ranking adds tailoring, tailoring adds rendering). Pipelines 1 and 3
- * come in build steps 14 and 15.
+ * they go (ranking adds tailoring, tailoring adds rendering). Pipeline 1 comes
+ * in build step 15.
  */
 export const TOOL_INPUTS = {
   read_resume: z.object({}),
@@ -25,6 +40,14 @@ export const TOOL_INPUTS = {
     .object({ ...postingShape, tailor: z.boolean().default(true) })
     .refine(withinLimit, limitMessage)
     .refine(hasSome, someMessage),
+  /** Pipeline 3: open roles at named companies, ranked; the top X get a tailored resume. */
+  target_companies: z.object({
+    companies: companyList,
+    x: z.number().int().min(1).max(MAX_JOBS),
+    tailor: z.boolean().default(true),
+  }),
+  /** The single tool: the companies' open roles, read and listed, no ranking. */
+  company_jobs: z.object({ companies: companyList }),
   rank_list: z.object(postingShape).refine(withinLimit, limitMessage).refine(hasSome, someMessage),
   /** A stored job by ID, or one link or pasted posting to read first. */
   tailor_one: z.union([
@@ -49,6 +72,23 @@ export function toolSteps(
       return [
         { name: 'read_postings', input: { links, pasted } },
         { name: 'rank', input: { record: true, tailorAll: tailor } },
+      ];
+    }
+    case 'target_companies': {
+      const { companies, x, tailor } = TOOL_INPUTS.target_companies.parse(input);
+      return [
+        { name: 'resolve_companies', input: { companies } },
+        { name: 'read_company_roles' },
+        { name: 'rank', input: { record: true, x, ...(tailor ? { tailorTop: x } : {}) } },
+        { name: 'company_report' },
+      ];
+    }
+    case 'company_jobs': {
+      const { companies } = TOOL_INPUTS.company_jobs.parse(input);
+      return [
+        { name: 'resolve_companies', input: { companies } },
+        { name: 'read_company_roles' },
+        { name: 'company_report' },
       ];
     }
     case 'rank_list': {

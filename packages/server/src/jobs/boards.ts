@@ -94,7 +94,10 @@ const withCanonical = (link: string) => {
 };
 
 /** The company name a Greenhouse board shows. */
-async function greenhouseCompany(http: PoliteHttp, token: string): Promise<string | undefined> {
+export async function greenhouseCompany(
+  http: PoliteHttp,
+  token: string,
+): Promise<string | undefined> {
   try {
     return (
       greenhouseBoardInfo.parse(await http.getJson(greenhouseApi(token))).name?.trim() || undefined

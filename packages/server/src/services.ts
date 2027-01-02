@@ -26,6 +26,7 @@ import { SetupService } from './setup/service.ts';
 import { RunEvents } from './runs/events.ts';
 import { ServiceLimits } from './runs/limiter.ts';
 import { TailorService } from './tailor/service.ts';
+import { CompanyResolver } from './discover/resolver.ts';
 
 /** Everything the routes and the runner use. Tests swap in fakes. */
 export interface Services {
@@ -36,9 +37,12 @@ export interface Services {
   /** How long a Batch step waits between checks on its results. */
   batchPollMs: number;
   sleep: (ms: number) => Promise<void>;
+  /** The clock, so tests can fix it. */
+  now: () => Date;
   estimates: EstimateService;
   resumes: ResumeService;
   postings: PostingService;
+  companies: CompanyResolver;
   rank: RankService;
   tailor: TailorService;
   render: RenderService;
@@ -116,6 +120,8 @@ export function createServices(options: ServiceOptions): Services {
     estimates,
     resumes: new ResumeService({ db, gateway, estimates, dataDir }),
     postings: new PostingService({ db, gateway, estimates, http, renderer, now }),
+    companies: new CompanyResolver({ http, gateway, estimates }),
+    now,
     rank: new RankService({ db, gateway, estimates, now }),
     tailor,
     render,

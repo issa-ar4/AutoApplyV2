@@ -12,6 +12,8 @@ export type EstimateAction =
   | { kind: 'find_jobs'; x: number; tailor: boolean }
   | { kind: 'my_job_list'; postings: number; tailor: boolean }
   | { kind: 'target_companies'; companies: number; x: number; tailor: boolean }
+  /** The single tool: open roles at named companies, read but not ranked. */
+  | { kind: 'company_jobs'; companies: number }
   | { kind: 'rank_list'; postings: number }
   /** `readPosting` when the job is a link or pasted posting still to read. */
   | { kind: 'tailor_one'; readPosting?: boolean }
@@ -230,9 +232,9 @@ export function planFor(action: EstimateAction, ctx: PlanContext): Plan {
       );
       break;
     }
-    case 'target_companies': {
+    case 'target_companies':
+    case 'company_jobs': {
       const companies = Math.max(0, Math.floor(action.companies));
-      const x = clampJobs(action.x);
       const roles = companies * A.rolesPerCompany;
       steps.push({
         step: 'company_resolve',
@@ -251,13 +253,15 @@ export function planFor(action: EstimateAction, ctx: PlanContext): Plan {
       );
       const extract = Math.min(roles, MAX_JOBS_PER_RUN);
       postingAssumption(extract, 0, assumptions);
+      const x = action.kind === 'target_companies' ? clampJobs(action.x) : 0;
+      const tailor = action.kind === 'target_companies' && action.tailor;
       steps.push(
         ...jobSteps(
           { ...ctx, knownPostingTokens: [] },
           {
             extract,
             rank: Math.min(extract, x * A.rankMultiplier),
-            tailor: action.tailor ? Math.min(extract, x) : 0,
+            tailor: tailor ? Math.min(extract, x) : 0,
           },
           assumptions,
         ),

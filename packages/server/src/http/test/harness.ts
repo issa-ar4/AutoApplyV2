@@ -53,7 +53,7 @@ export interface Harness {
 /** The whole local app in-process: fake model, fake web, real database and routes. */
 export async function harness(
   web: Record<string, unknown> = {},
-  overrides: Partial<Pick<ServiceOptions, 'batch' | 'batchPollMs' | 'sleep'>> & {
+  overrides: Partial<Pick<ServiceOptions, 'batch' | 'batchPollMs' | 'sleep' | 'now'>> & {
     fake?: FakeLlmClient;
   } = {},
 ): Promise<Harness> {
@@ -78,6 +78,7 @@ export async function harness(
     sleep: overrides.sleep ?? (() => Promise.resolve()),
     ...(overrides.batch ? { batch: overrides.batch } : {}),
     ...(overrides.batchPollMs !== undefined ? { batchPollMs: overrides.batchPollMs } : {}),
+    ...(overrides.now ? { now: overrides.now } : {}),
   });
   const runner = new Runner({
     db: h.db,

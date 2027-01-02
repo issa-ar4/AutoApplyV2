@@ -74,6 +74,11 @@ describe('planFor', () => {
     expect(plan.steps[0]?.webSearches).toEqual({ low: 10, high: 20 });
   });
 
+  it('find jobs at companies: lookups and reading only', () => {
+    const plan = planFor({ kind: 'company_jobs', companies: 3 }, ctx());
+    expect(calls(plan)).toEqual({ company_resolve: 3, posting_extract: 24 });
+  });
+
   it('caps every run at 100 jobs', () => {
     const plan = planFor({ kind: 'my_job_list', postings: 500, tailor: false }, ctx());
     expect(calls(plan)).toEqual({ posting_extract: 100, rank: 100 });

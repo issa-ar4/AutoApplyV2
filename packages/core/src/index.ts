@@ -23,3 +23,4 @@ export * from './rank/index.ts';
 export * from './tailor/index.ts';
 export * from './render/index.ts';
 export * from './profile/index.ts';
+export * from './discover/index.ts';

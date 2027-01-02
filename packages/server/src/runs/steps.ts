@@ -1,4 +1,6 @@
-import { BATCH_MIN_JOBS } from '@autoapply/core';
+import { BATCH_MIN_JOBS, roleDropReason, titleScore, type RoleDrop } from '@autoapply/core';
+import type { Resolution } from '../discover/resolver.ts';
+import type { Gathered } from '../jobs/service.ts';
 import { getJob, listJobs } from '../db/repos/jobs.ts';
 import type { Json, JsonObject } from '../db/schema.ts';
 import type { EstimateRequest } from '../estimate/service.ts';
@@ -44,6 +46,42 @@ function paidWith(ctx: StepContext): {
   return { estimateId: ctx.run.estimateId, request, runId: ctx.run.id };
 }
 
+/** The most roles one run reads, the same cap as every pipeline. */
+const MAX_ROLES_PER_RUN = 100;
+
+/** What pipeline 3 found at one company. */
+interface CompanyRoles {
+  company: string;
+  status: Resolution['status'];
+  note: string;
+  /** Open roles the board or page listed. */
+  listed: number;
+  /** Roles left unread, by reason. */
+  dropped: Partial<Record<RoleDrop | 'over_limit', number>>;
+  jobIds: string[];
+  failures: string[];
+}
+
+const DROP_WORDS: Record<RoleDrop | 'over_limit', string> = {
+  closed: 'closed',
+  too_old: 'too old',
+  workplace: 'not your workplace type',
+  location: 'not in your locations',
+  title: 'not a title you want',
+  over_limit: 'over the 100-job limit',
+};
+
+/** The line the user sees for one company. */
+export function companyLine(c: CompanyRoles, matching: number): string {
+  if (c.status === 'skipped' || c.status === 'not_found') return c.note;
+  if (matching > 0) return `${c.company}: ${matching} matching role${matching === 1 ? '' : 's'}.`;
+  if (c.listed === 0) return `${c.company}: no open roles right now.`;
+  const reasons = (Object.keys(DROP_WORDS) as (keyof typeof DROP_WORDS)[])
+    .filter((why) => (c.dropped[why] ?? 0) > 0)
+    .map((why) => `${c.dropped[why] ?? 0} ${DROP_WORDS[why]}`);
+  return `${c.company}: no matching roles (${c.listed} open${reasons.length ? `; ${reasons.join(', ')}` : ''}).`;
+}
+
 export function stepHandlers(s: Services): Record<string, StepHandler> {
   return {
     read_resume: {
@@ -81,7 +119,9 @@ export function stepHandlers(s: Services): Record<string, StepHandler> {
         const i = obj(input);
         let ids = strings(i.jobIds);
         if (!ids.length) {
-          ids = ctx.outputs('read_postings').flatMap((o) => strings(obj(o).jobIds));
+          ids = [...ctx.outputs('read_postings'), ...ctx.outputs('read_company_roles')].flatMap(
+            (o) => strings(obj(o).jobIds),
+          );
         }
         const jobs = listJobs(s.db, { ids });
         const resume = s.resumes.get().resume;
@@ -131,6 +171,109 @@ export function stepHandlers(s: Services): Record<string, StepHandler> {
           },
           append,
         };
+      },
+    },
+
+    /** Pipeline 3, first: each company's job board, or its careers page. */
+    resolve_companies: {
+      async run(ctx, input) {
+        const companies = strings(obj(input).companies);
+        const skip = s.setup.preferences().skipCompanies;
+        const resolutions: Resolution[] = [];
+        for (const [n, company] of companies.entries()) {
+          ctx.throwIfCancelled();
+          ctx.progress(`Looking for ${company}'s job board (${n + 1} of ${companies.length})`);
+          resolutions.push(
+            await ctx.limit('claude', () =>
+              s.companies.resolve(company, { ...paidWith(ctx), skip }),
+            ),
+          );
+        }
+        return { output: { resolutions: resolutions as unknown as Json } };
+      },
+    },
+
+    /**
+     * Pipeline 3, second: lists each company's open roles, drops the ones the
+     * board already shows don't fit (free), and reads the best-titled rest, up to
+     * the run's 100.
+     */
+    read_company_roles: {
+      async run(ctx) {
+        const resolutions = ctx
+          .outputs('resolve_companies')
+          .flatMap((o) => (obj(o).resolutions ?? []) as unknown as Resolution[]);
+        const prefs = s.setup.preferences();
+        const now = s.now();
+        const cap = Math.max(1, Math.floor(MAX_ROLES_PER_RUN / Math.max(1, resolutions.length)));
+        const perCompany: CompanyRoles[] = [];
+        for (const r of resolutions) {
+          ctx.throwIfCancelled();
+          const line: CompanyRoles = {
+            company: r.company,
+            status: r.status,
+            note: r.note,
+            listed: 0,
+            dropped: {},
+            jobIds: [],
+            failures: [],
+          };
+          perCompany.push(line);
+          if (!r.links.length) continue;
+          ctx.progress(`Listing ${r.company}'s open roles`);
+          const gathered = await s.postings.gather({ links: r.links });
+          line.listed = gathered.items.length;
+          line.failures = gathered.failures.map((f) => f.reason);
+          const kept = gathered.items.filter((item) => {
+            const why = roleDropReason(item, prefs, now);
+            if (why) line.dropped[why] = (line.dropped[why] ?? 0) + 1;
+            return !why;
+          });
+          // Titles closest to what the user wants are read first.
+          const ordered = kept
+            .map((item, index) => ({
+              item,
+              index,
+              score: titleScore(item.known.title ?? '', prefs.titles),
+            }))
+            .sort((a, b) => b.score - a.score || a.index - b.index)
+            .map((x) => x.item);
+          const toRead = ordered.slice(0, cap);
+          if (ordered.length > toRead.length)
+            line.dropped.over_limit = ordered.length - toRead.length;
+          if (!toRead.length) continue;
+          ctx.progress(`Reading ${toRead.length} roles at ${r.company}`);
+          const subset: Gathered = { items: toRead, failures: [] };
+          const result = await ctx.limit('claude', () => s.postings.extract(subset, paidWith(ctx)));
+          line.jobIds = result.jobs.map((j) => j.id);
+        }
+        return {
+          output: {
+            jobIds: perCompany.flatMap((c) => c.jobIds),
+            companies: perCompany as unknown as Json,
+          },
+        };
+      },
+    },
+
+    /** Pipeline 3, last before tailoring: one line per company, including those with no matching roles. */
+    company_report: {
+      async run(ctx) {
+        const companies = ctx
+          .outputs('read_company_roles')
+          .flatMap((o) => (obj(o).companies ?? []) as unknown as CompanyRoles[]);
+        const ranked = ctx.outputs('rank').flatMap((o) => {
+          const list = obj(o).ranked;
+          return Array.isArray(list) ? list.map((r) => obj(r).jobId) : [];
+        });
+        const rankedAny = ctx.outputs('rank').length > 0;
+        const lines = companies.map((c) => {
+          const matching = rankedAny
+            ? c.jobIds.filter((id) => ranked.includes(id)).length
+            : c.jobIds.length;
+          return { company: c.company, matching, line: companyLine(c, matching) };
+        });
+        return { output: { lines } };
       },
     },
 

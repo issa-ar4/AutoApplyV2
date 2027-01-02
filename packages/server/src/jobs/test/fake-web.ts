@@ -66,7 +66,14 @@ export const STUDIO = 'https://careers.harbourlight.example';
 
 /** The saved boards and pages, at the URLs the app would request. */
 export function savedWeb(extra: Record<string, FakeRoute | FakeRoute[]> = {}): FakeWeb {
-  return fakeWeb({
+  return fakeWeb(savedRoutes(extra));
+}
+
+/** The route table behind `savedWeb`, for the in-process app harness. */
+export function savedRoutes(
+  extra: Record<string, FakeRoute | FakeRoute[]> = {},
+): Record<string, FakeRoute | FakeRoute[]> {
+  return {
     [GH]: { body: fixtureText('boards/greenhouse-northwindrobotics.json') },
     [`${GH}/jobs?content=true`]: {
       body: fixtureText('boards/greenhouse-northwindrobotics-jobs.json'),
@@ -84,5 +91,5 @@ export function savedWeb(extra: Record<string, FakeRoute | FakeRoute[]> = {}): F
     [`${STUDIO}/careers/qa-tester`]: html('pages/harbourlight-closed.html'),
     [`${STUDIO}/careers/level-designer`]: html('pages/harbourlight-js-shell.html'),
     ...extra,
-  });
+  };
 }
