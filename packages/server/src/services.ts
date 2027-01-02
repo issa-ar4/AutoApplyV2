@@ -21,6 +21,7 @@ import { RankService } from './rank/service.ts';
 import { PlaywrightPdfEngine, type PdfEngine } from './render/pdf.ts';
 import { RenderService } from './render/service.ts';
 import { ResumeService } from './resume/service.ts';
+import { ReviewService } from './review/service.ts';
 import { SetupService } from './setup/service.ts';
 import { RunEvents } from './runs/events.ts';
 import { ServiceLimits } from './runs/limiter.ts';
@@ -37,6 +38,7 @@ export interface Services {
   rank: RankService;
   tailor: TailorService;
   render: RenderService;
+  review: ReviewService;
   setup: SetupService;
   keys: KeyStore;
   events: RunEvents;
@@ -94,6 +96,8 @@ export function createServices(options: ServiceOptions): Services {
   const renderer = options.renderer ?? new PlaywrightRenderer({ userAgent: USER_AGENT });
   const pdf = options.pdf ?? new PlaywrightPdfEngine();
   const now = options.now ?? (() => new Date());
+  const tailor = new TailorService({ db, gateway, estimates });
+  const render = new RenderService({ db, dataDir, engine: pdf, now });
   return {
     db,
     dataDir,
@@ -102,8 +106,9 @@ export function createServices(options: ServiceOptions): Services {
     resumes: new ResumeService({ db, gateway, estimates, dataDir }),
     postings: new PostingService({ db, gateway, estimates, http, renderer, now }),
     rank: new RankService({ db, gateway, estimates, now }),
-    tailor: new TailorService({ db, gateway, estimates }),
-    render: new RenderService({ db, dataDir, engine: pdf, now }),
+    tailor,
+    render,
+    review: new ReviewService({ db, tailor, render }),
     setup: new SetupService({
       db,
       dataDir,

@@ -27,6 +27,7 @@ import { MissingKeyError } from '../keys/store.ts';
 import { RenderError } from '../render/service.ts';
 import { ResumeFileError, MAX_RESUME_BYTES } from '../resume/read.ts';
 import { ResumeNotFoundError } from '../resume/service.ts';
+import { ReviewError } from '../review/service.ts';
 import type { RunEvent } from '../runs/events.ts';
 import { toolSteps } from '../runs/plans.ts';
 import type { Runner } from '../runs/runner.ts';
@@ -71,6 +72,9 @@ function sendError(reply: FastifyReply, error: unknown) {
   }
   if (error instanceof MissingKeyError) {
     return reply.code(409).send({ error: 'key_required', message: error.message });
+  }
+  if (error instanceof ReviewError) {
+    return reply.code(error.statusCode).send({ error: error.code, message: error.message });
   }
   if (error instanceof ResumeNotFoundError) {
     return reply.code(404).send({ error: 'not_found', message: error.message });
@@ -344,6 +348,53 @@ export function buildApp(options: AppOptions): FastifyInstance {
       )
       .header('content-disposition', `attachment; filename="${name}"`)
       .send(createReadStream(path));
+  });
+
+  // ---------------------------------------------------------------- review cards and the tracker
+  const statusQuery = z.object({
+    status: z.enum(['ready', 'applied', 'needs_you', 'skipped', 'emailed']).optional(),
+    runId: z.string().max(100).optional(),
+  });
+  app.get('/api/review', (req) => {
+    const q = statusQuery.parse(req.query);
+    return s.review.cards({
+      ...(q.status ? { status: q.status } : {}),
+      ...(q.runId ? { runId: q.runId } : {}),
+    });
+  });
+  app.get('/api/tracker', (req) => {
+    const { status } = statusQuery.parse(req.query);
+    return s.review.tracker(status ? { status } : {});
+  });
+  app.get('/api/applications/:id', (req) => s.review.card(idParams.parse(req.params).id));
+  app.post('/api/applications/:id/skip', (req) => s.review.skip(idParams.parse(req.params).id));
+  app.post('/api/applications/:id/restore', (req) =>
+    s.review.restore(idParams.parse(req.params).id),
+  );
+  app.post('/api/applications/:id/flags/:flagId/accept', (req) => {
+    const { id, flagId } = z.object({ id: z.string(), flagId: z.string() }).parse(req.params);
+    return s.review.acceptFlag(id, flagId);
+  });
+  app.post('/api/applications/:id/lines', (req) => {
+    const { id } = idParams.parse(req.params);
+    const { path, text } = editLineSchema.parse(req.body);
+    return s.review.editLine(id, path, text);
+  });
+  app.post('/api/applications/:id/render', (req) => {
+    const { id } = idParams.parse(req.params);
+    return s.limits.run('browser', () => s.review.rerender(id));
+  });
+  /**
+   * Apply. The gates (flags, render, status) are checked here; submitting to the
+   * board arrives with the form adapters, so until then a clean card gets 501.
+   */
+  app.post('/api/applications/:id/apply', (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const check = s.review.applyCheck(id);
+    if (!check.ok) return reply.code(409).send({ error: check.block, message: check.message });
+    return reply
+      .code(501)
+      .send({ error: 'not_built', message: 'Applying to the job board comes in a later update.' });
   });
 
   // ---------------------------------------------------------------- the web UI
