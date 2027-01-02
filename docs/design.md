@@ -190,6 +190,14 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Form drafts.** The card has a place for the form's own questions, labelled as drafts. It stays empty until step 16 reads forms.
 - **Tracker.** Every application with its status, relevance and applied date, filterable by status, highest relevance first.
 
+## Pipeline 2 and the single tools (step 13)
+
+- **My job list** is a run of `read_postings` then `rank` with `record` and `tailorAll` set. Rank writes each job's % and breakdown to its application (so it gets a review card), then appends one `tailor` step per ranked job. Each `tailor` puts its resume on the card and appends a `render`. Jobs the hard filters drop never get a card. With tailoring off, cards are made without a resume and Apply says to tailor first.
+- **Rank a list** is the same read and rank without `record`, so it lists results and makes no cards. **Tailor for one job** takes a stored job ID, or a link or pasted posting that a `read_postings` step reads first (the estimate then includes that one extraction, as `tailor_one` with `readPosting`).
+- **Limits.** Up to 100 links and pasted postings in all per run, checked before the estimate is. An empty list is refused.
+- **The resume in every estimate.** For any task after setup, the server adds the master resume's text to the estimate request, both when pricing and when the run starts. The estimate counts it exactly, and editing the resume between the two makes the inputs differ, so the run asks for a fresh estimate.
+- **Batch.** When the request has `batchTailoring` and 10 or more jobs are to be tailored, rank appends one `tailor_batch` step instead of per-job steps. It checks the whole batch's high estimate against the cap, sends every job's call in one Message Batches request, and appends `tailor_batch_collect` with the batch ID. Collect checks every minute (the wait wakes early on cancel, which also cancels the batch), then validates each result like a normal structured reply. Results are billed at the batch price (half of input and output); a reply that needs its one repair gets an ordinary call at the normal price. Because the batch ID is in the collect step's input, a restart picks up the same batch. A job whose result failed is reported in the step's output and left without a resume; if none succeeded the step fails.
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
@@ -215,3 +223,5 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Delete all my data keeps the key (step 11).** The key lives in `.env`, not in the data folder, so the button leaves it and says so; settings has its own Remove key button.
 - **Default salary currency (step 11).** A new salary expectation or minimum starts in USD, the currency the app bills in; the user changes it in the field next to it.
 - **Apply before the adapters (step 12).** Apply checks its gates now and, when they pass, answers 501 "Applying to the job board comes in a later update" instead of pretending to submit. Step 16 replaces that answer with the Greenhouse and Lever adapters.
+- **Form answers in estimates (step 13).** The estimate for tailoring includes the form-answer drafts (about the spec's per-job default), which only step 16 writes. Until then estimates run high by that row; I left it in so the estimate shows the full cost of what the pipeline will do.
+- **Batch and the live run (step 13).** A Batch run stays "running" while it waits, up to 24 hours, and can be cancelled from its progress line. The simplest option was to keep it one run rather than add a "waiting" status.

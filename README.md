@@ -22,7 +22,10 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - Settings: replace or remove your key, the spending cap, your second currency and rate, the model for each step, your profile and preferences, and "Delete all my data".
 - The review screen: one card per job, highest relevance first, with the posting, the relevance % and its breakdown, the tailored resume (edit or remove any line, then re-render), what changed and why, the gaps to prepare for, and drafts of the form's own questions. Apply stays blocked while a line is flagged or the PDF is out of date; Skip and Edit work now, and Apply submits once the form adapters arrive.
 - The tracker: every application as ready, applied, needs you, skipped or emailed, with a filter for each.
-- The pipelines and single tools are listed on the home screen and start working in the next steps.
+- Pipeline 2, **My job list**: paste up to 100 job links or postings. They're read, ranked, and your resume is tailored for each (you can turn tailoring off), then rendered, ending on the review screen with one card per job.
+- The single tools **Rank a list** (a % and breakdown for each job, plus what was left out and why) and **Tailor for one job** (a job you've added, a link, or a pasted posting).
+- **Batch**: from 10 jobs, the estimate offers tailoring through the Message Batches API at half price. Results can take up to 24 hours; the run waits, survives a restart, and can be cancelled.
+- The other pipelines and tools are listed on the home screen as coming in a later update.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
 ## Requirements
@@ -91,7 +94,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 10. Server and runner
 - [x] 11. UI part 1: setup wizard, estimate dialog, settings
 - [x] 12. UI part 2: review cards and tracker
-- [ ] 13. Pipeline 2: my job list
+- [x] 13. Pipeline 2: my job list
 - [ ] 14. Pipeline 3: target companies
 - [ ] 15. Pipeline 1: find jobs for me
 - [ ] 16. Apply, part 1: Greenhouse and Lever adapters
