@@ -1,18 +1,68 @@
 import { APP_NAME } from '@autoapply/core';
+import { useEffect, useState } from 'react';
+import { api, type SetupStatus } from './api.ts';
+import { TaskPicker } from './components/TaskPicker.tsx';
+import { ErrorNote, errorText } from './components/ui.tsx';
+import { Settings } from './settings/Settings.tsx';
+import { Wizard } from './wizard/Wizard.tsx';
 
-/**
- * Placeholder home screen. The setup wizard, estimate dialog, review cards and
- * tracker replace it in build-plan steps 11 and 12.
- */
+type View = 'home' | 'settings';
+
 export function App() {
+  const [status, setStatus] = useState<SetupStatus | null>(null);
+  const [view, setView] = useState<View>('home');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.setup().then(setStatus, (err: unknown) => setError(errorText(err)));
+  }, []);
+
   return (
-    <main>
-      <h1>{APP_NAME}</h1>
-      <p>
-        Finds jobs that fit your resume, tailors it for each one and applies once you have reviewed
-        it. Nothing is sent without your click.
-      </p>
-      <p role="status">Setup is not built yet. Follow progress in the README.</p>
-    </main>
+    <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">{APP_NAME}</h1>
+          <p className="text-sm text-slate-600">
+            Finds jobs that fit your resume, tailors it for each one and applies once you have
+            reviewed it. Nothing is sent without your click.
+          </p>
+        </div>
+        {status?.completed && (
+          <nav className="flex gap-2 text-sm">
+            {(['home', 'settings'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-current={view === v ? 'page' : undefined}
+                onClick={() => setView(v)}
+                className={`rounded-md px-3 py-1.5 capitalize ${view === v ? 'bg-slate-900 text-white' : 'hover:bg-slate-200'}`}
+              >
+                {v}
+              </button>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      <main>
+        <ErrorNote error={error} />
+        {!status && !error && <p role="status">Loading…</p>}
+        {status && !status.completed && <Wizard status={status} onComplete={setStatus} />}
+        {status?.completed && view === 'home' && (
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold">What do you want to do?</h2>
+            <TaskPicker onPick={() => undefined} />
+          </section>
+        )}
+        {status?.completed && view === 'settings' && (
+          <Settings
+            onDataDeleted={(s) => {
+              setStatus(s);
+              setView('home');
+            }}
+          />
+        )}
+      </main>
+    </div>
   );
 }
