@@ -84,8 +84,10 @@ test('first-run setup, from the key to "What do you want to do?"', async ({ page
     const path = new URL(req.url()).pathname;
     const key = `${req.method()} ${path}`;
     calls.push(key);
-    const body = req.postDataJSON?.() as unknown;
-    if (req.method() !== 'GET' && path !== '/api/resume') bodies.set(key, body);
+    // The resume upload is the file itself; every other body is JSON.
+    const isJson = (req.headers()['content-type'] ?? '').includes('application/json');
+    const body = isJson ? (req.postDataJSON() as unknown) : undefined;
+    if (isJson) bodies.set(key, body);
     const json = (data: unknown, status = 200) => route.fulfill({ status, json: data });
 
     switch (key) {
