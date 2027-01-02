@@ -25,7 +25,9 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - Pipeline 2, **My job list**: paste up to 100 job links or postings. They're read, ranked, and your resume is tailored for each (you can turn tailoring off), then rendered, ending on the review screen with one card per job.
 - The single tools **Rank a list** (a % and breakdown for each job, plus what was left out and why) and **Tailor for one job** (a job you've added, a link, or a pasted posting).
 - **Batch**: from 10 jobs, the estimate offers tailoring through the Message Batches API at half price. Results can take up to 24 hours; the run waits, survives a restart, and can be cancelled.
-- The other pipelines and tools are listed on the home screen as coming in a later update.
+- Pipeline 3, **Target companies**: name up to 100 companies. For each, the app looks for its Greenhouse, Lever or Ashby board by name and checks the board is really that company's; if none fits, one web search finds its careers page. Roles that are closed, old, in the wrong place or under a title you don't want are left out before anything is paid for; the rest are read, ranked, and the top X get a tailored resume and a review card. Each company gets a line, including "no matching roles" and why.
+- The single tool **Find jobs at companies**: the same lookup and reading, listing each company's matching roles with links, with no ranking or tailoring.
+- Find jobs, answer a form and find a recruiter are listed on the home screen as coming in a later update.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
 ## Requirements
@@ -95,7 +97,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 11. UI part 1: setup wizard, estimate dialog, settings
 - [x] 12. UI part 2: review cards and tracker
 - [x] 13. Pipeline 2: my job list
-- [ ] 14. Pipeline 3: target companies
+- [x] 14. Pipeline 3: target companies
 - [ ] 15. Pipeline 1: find jobs for me
 - [ ] 16. Apply, part 1: Greenhouse and Lever adapters
 - [ ] 17. Apply, part 2: Ashby adapter and assisted mode
