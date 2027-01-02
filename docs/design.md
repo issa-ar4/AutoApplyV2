@@ -181,6 +181,15 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Delete all my data.** Empties every table and removes the app's folders under `DATA_DIR` (uploads, renders, screenshots, drafts). The request body must be `{ "confirm": "DELETE" }` and the UI asks the user to type it. It refuses while a run is working.
 - **Tests.** Component tests run in jsdom with Testing Library against a fake server (`packages/web/src/test/fake-server.ts`). The browser test (`e2e/setup.spec.ts`) walks the whole wizard against the built UI with every `/api` call answered by Playwright's router, so it needs no key.
 
+## UI part 2 (step 12)
+
+- **One card per application.** `ReviewService` joins each application to its job, its score breakdown and its tailored resume. Pipelines call `recordScore` after ranking and `attachTailored` after tailoring (step 13 wires these into runs), so the card's relevance, change log, gaps and open-flag count are stored on the application and the tracker can list them without reading every resume.
+- **Apply's gates, in order.** No tailored resume, then open fabrication flags, then no current render, then a status past review. The server answers Apply with the first block's message; the card shows the same text under the buttons. An edit clears the render (step 8), so Apply always sends the PDF the user last saw.
+- **Edit.** The Edit button turns each line of the tailored resume into a field with Remove. A change is saved when the field loses focus; the fabrication check runs again and may raise or clear flags. "Keep as it is" accepts a flag without clearing the render, since the text didn't change.
+- **Skip.** Moves the card out of the review queue to `skipped`; "Back to review" returns it to `ready`. An applied or emailed application can't be skipped.
+- **Form drafts.** The card has a place for the form's own questions, labelled as drafts. It stays empty until step 16 reads forms.
+- **Tracker.** Every application with its status, relevance and applied date, filterable by status, highest relevance first.
+
 ## Open questions
 
 - **Browser tests can't run on the build machine.** Its network blocks the Chromium download, so `npm run test:e2e` runs in CI only, as the shared rules allow. Each daily run checks the latest CI result before starting.
@@ -205,3 +214,4 @@ Plain-language reasons for the main decisions. Each entry is updated in the same
 - **Tasks on the home screen (step 11).** "What do you want to do?" lists the three pipelines and six single tools, each marked "Coming in a later update" until its step (13 to 19) makes it work; Finish setup takes the user home. The simplest honest option was to show the full list now rather than hide it.
 - **Delete all my data keeps the key (step 11).** The key lives in `.env`, not in the data folder, so the button leaves it and says so; settings has its own Remove key button.
 - **Default salary currency (step 11).** A new salary expectation or minimum starts in USD, the currency the app bills in; the user changes it in the field next to it.
+- **Apply before the adapters (step 12).** Apply checks its gates now and, when they pass, answers 501 "Applying to the job board comes in a later update" instead of pretending to submit. Step 16 replaces that answer with the Greenhouse and Lever adapters.

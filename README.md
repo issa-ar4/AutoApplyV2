@@ -20,6 +20,8 @@ A free, open-source app you run on your own computer with your own API keys. It 
 - The setup wizard in your browser: your key (checked with a free call), your master resume (upload, an estimate before it's read, then check and fix what was read), your profile and standard answers (demographic questions default to "Prefer not to say"), your job preferences, and "What do you want to do?".
 - The cost estimate before every paid step: one row per step with the model, calls, tokens and a low–high cost in USD, the total in your second currency, the assumptions, and Run, Change models and Cancel. Batch appears from 10 jobs.
 - Settings: replace or remove your key, the spending cap, your second currency and rate, the model for each step, your profile and preferences, and "Delete all my data".
+- The review screen: one card per job, highest relevance first, with the posting, the relevance % and its breakdown, the tailored resume (edit or remove any line, then re-render), what changed and why, the gaps to prepare for, and drafts of the form's own questions. Apply stays blocked while a line is flagged or the PDF is out of date; Skip and Edit work now, and Apply submits once the form adapters arrive.
+- The tracker: every application as ready, applied, needs you, skipped or emailed, with a filter for each.
 - The pipelines and single tools are listed on the home screen and start working in the next steps.
 - Lint, typecheck, unit tests and browser tests, run by GitHub Actions on every push.
 
@@ -88,7 +90,7 @@ docs/design.md    why it's built this way, and open questions
 - [x] 9. Rendering: ATS template, PDF, DOCX, one-page fit
 - [x] 10. Server and runner
 - [x] 11. UI part 1: setup wizard, estimate dialog, settings
-- [ ] 12. UI part 2: review cards and tracker
+- [x] 12. UI part 2: review cards and tracker
 - [ ] 13. Pipeline 2: my job list
 - [ ] 14. Pipeline 3: target companies
 - [ ] 15. Pipeline 1: find jobs for me
