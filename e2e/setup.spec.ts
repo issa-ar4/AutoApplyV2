@@ -204,7 +204,7 @@ test('first-run setup, from the key to "What do you want to do?"', async ({ page
 
   // 4. Preferences.
   await page.getByLabel(/Job titles/).fill('Data Analyst');
-  await page.getByLabel('Remote').check();
+  await page.getByLabel('Remote', { exact: true }).check();
   await page.getByRole('button', { name: 'Save and continue' }).click();
 
   // 5. What do you want to do? Then the home screen.
